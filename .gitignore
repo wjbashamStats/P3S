@@ -38,3 +38,4 @@ AN_2026_*.csv
 node_modules/
 package-lock.json
 .conditions_cache/
+P3S_week*_pff_and_futures.zip
