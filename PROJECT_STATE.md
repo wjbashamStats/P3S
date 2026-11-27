@@ -1405,3 +1405,27 @@ list.
    after the card-scoped comparisons and the flourish clauses, and each pass
    found something the previous one left. Writing it plainly the first time
    is cheaper than three rounds of stripping.
+
+64. **"Both estimates" had no antecedent anywhere in the document.** The
+   facts table labels its rows Model number and Points check. The prose said
+   "both estimates" on all five spreads and "all four measures" on all three
+   totals. Nothing in the document connected the two vocabularies, so the
+   phrase only resolved for a reader who already knew what the rows were
+   called.
+
+   Quirk 63 defined both terms in the source note and still left this,
+   because defining a term at the front does not help if the prose then uses
+   a different word for it. The fix is to use the table's own labels in the
+   sentence: "The model number has UCLA winning by 7.9. The points check has
+   them winning by 6.7." For totals, where naming four rows is unwieldy, the
+   prose now points at the table directly: "The four numbers in the table all
+   land under 53.5."
+
+   `qa_card.check_dangling` flags bare plural referents of this shape, and
+   passes real plurals like "both teams are 5-6" and "all four of his misses".
+
+   This is the fourth pass over the same opening sentences. The first wrote
+   them, the second stripped card-scoped comparisons, the third removed the
+   jargon and elliptical verb, and this one supplied the antecedent that was
+   missing from all three earlier versions. Each pass fixed what it was
+   looking for and left what it was not.

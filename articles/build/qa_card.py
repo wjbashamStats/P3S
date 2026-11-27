@@ -182,6 +182,28 @@ class QA:
         (r"\bnot \w+, (but )?\w+\b.{0,12}$", "not X, Y sentence ending"),
     ]
 
+    # A bare plural referent with no antecedent. "Both estimates" and "all
+    # four measures" only resolve if the reader already knows what the table
+    # rows are called, which the prose never says. Name them, or point at
+    # the table.
+    DANGLING = re.compile(
+        r"\b(?:both|all (?:three|four|five)|the (?:two|three|four))\s+"
+        r"(?:estimates?|measures?|signals?|checks?|readings?|versions?|of them)\b", re.I)
+
+    def check_dangling(self):
+        print("\n--- plural references must name the rows or point at the table ---")
+        bad = 0
+        for sec in ("spreads", "totals", "props"):
+            for it in self.content.get(sec, []):
+                for m in self.DANGLING.finditer(self.text(it)):
+                    bad += 1
+                    self.ok(False, "plural reference with no antecedent",
+                            f"{it['pick']}: {m.group(0)}")
+                    print(f"  FAIL {it['pick']:<38}{m.group(0)}")
+        if not bad:
+            print("  ok   no dangling plural references")
+        self.checks += 1
+
     def check_flourish(self):
         print("\n--- no clause that restates a fact as a lesson ---")
         bad = 0
@@ -622,6 +644,7 @@ def main():
     qa.check_kickoffs()
     qa.check_card_scope()
     qa.check_flourish()
+    qa.check_dangling()
     qa.check_ties()
     qa.check_grades()
     qa.check_numbers()
