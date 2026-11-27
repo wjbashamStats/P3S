@@ -559,14 +559,14 @@ week 8           5- 4- 0            +0.60
 week 9           6- 3- 1            +2.70
 week 10          5- 5- 0            -0.50
 week 11          3- 2- 1            +0.80
-week 12          7- 4- 0            +2.60
+week 12          6- 4- 0            +1.60
 ---------------------------------------------------
 1H spreads       1- 0- 0            +1.00
 spreads         22-32- 3           -13.20
-totals          14-18- 2            -5.80
+totals          13-18- 2            -6.80
 props           31-19- 0     2      +9.41
 ---------------------------------------------------
-season          68-69-5      2      -8.59
+season          67-69-5      2      -9.59
 ```
 
 Week 8 is the first winning week of the season: 5-4 and +0.60 units. It is also
@@ -1274,3 +1274,22 @@ list.
    problem. There is no pre-kickoff source in this project that would have
    caught it.
 
+59. **The week 12 total was selected but never published, so it is out of the
+   record.** North Carolina at Virginia Over 42.25 was built, QA'd and carded,
+   and it won at 65, but it did not go to the site, so counting it would
+   overstate the record by a win and a unit. It is removed. Week 12 reads 6-4
+   and +1.60 rather than 7-4 and +2.60, totals go back to 13-18-2 at -6.80,
+   and the season is 67-69-5 with two voids at -9.59.
+
+   The analysis it produced is worth keeping even though the bet is not. The
+   opponent-quality adjustment moved that projection from 49.4 to 61.0 and the
+   game landed on 65, so on the one occasion the adjustment argued *for* a
+   pick it was closer than the unadjusted number. Against that, the same
+   adjustment rejected two Unders that both won. One for, two against, and all
+   three inside a single week.
+
+   The wider point is a bookkeeping one. `picks_log.csv` is a betting record
+   and a pick that was never placed does not belong in it, however sound the
+   reasoning was. Worth asking at the end of each week which picks actually
+   went out, rather than assuming the card and the published set are the same
+   thing.

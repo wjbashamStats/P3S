@@ -137,7 +137,6 @@ season,week,slate_date,category,pick,line,game,units_risked,book_price,model_num
 2026,12,2026-11-21,spread,Georgia State,+2.75,Georgia State @ Marshall,1.10,-110,0.9,WIN,"Marshall 28 - Georgia State 27, by 1",1.00,
 2026,12,2026-11-21,spread,Pittsburgh,+13.5,Pittsburgh @ Louisville,1.10,-110,-10.2,LOSS,"Louisville 42 - Pittsburgh 10, by 32",-1.10,
 2026,12,2026-11-21,spread,Texas A&M,+7.0,Texas A&M @ Oklahoma,1.10,-110,-3.2,LOSS,"Oklahoma 28 - Texas A&M 7, by 21",-1.10,
-2026,12,2026-11-21,total,Over,42.25,North Carolina @ Virginia,1.10,-110,47.4,WIN,65 (Virginia 41-24),1.00,"totals return after five weeks out; added only where the model, the points check and the same check on each side's last four games all agree"
 2026,12,2026-11-21,prop,Dominic Kelley Over rush yds,44.5,Hawaii @ Nevada,1.10,-110,62.9,WIN,52 rushing yards (10 carries),1.00,
 2026,12,2026-11-21,prop,Umari Hatcher Over rec yds,64.5,Syracuse @ Boston College,1.10,-110,108.6,WIN,"212 receiving yards (11 rec, 1 TD)",1.00,
 2026,12,2026-11-21,prop,Louis Brown IV Over rec yds,21.5,Texas Tech @ Baylor,1.10,-110,34.6,WIN,36 receiving yards (2 rec),1.00,
