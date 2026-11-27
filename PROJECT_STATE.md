@@ -544,7 +544,7 @@ EDGE 250, DT 250 = 2,547 player-position rows.
 
 ---
 
-## Running record (through week 11, 2026, week 1 added late)
+## Running record (through week 12, 2026, week 1 added late)
 
 ```
                  W- L- P   voids    units
@@ -559,13 +559,14 @@ week 8           5- 4- 0            +0.60
 week 9           6- 3- 1            +2.70
 week 10          5- 5- 0            -0.50
 week 11          3- 2- 1            +0.80
+week 12          7- 4- 0            +2.60
 ---------------------------------------------------
 1H spreads       1- 0- 0            +1.00
-spreads         20-29- 3           -11.90
-totals          13-18- 2            -6.80
-props           27-18- 0     2      +6.51
+spreads         22-32- 3           -13.20
+totals          14-18- 2            -5.80
+props           31-19- 0     2      +9.41
 ---------------------------------------------------
-season          61-65-5      2     -11.19
+season          68-69-5      2      -8.59
 ```
 
 Week 8 is the first winning week of the season: 5-4 and +0.60 units. It is also
@@ -1227,4 +1228,49 @@ list.
    version of this screen to fail on opponent effects, after the combined
    game totals in quirk 55, and the same question should be put to the prop
    screens, where median single-game production is open to it too.
+
+57. **Week 12 was the best week of the season at 7-4 and +2.60 units, and the
+   screen I was most confident about went 0 for 2.** Props went 4-1 and are
+   now 31-19 at +9.41, a sixth straight winning week. The one total carded,
+   North Carolina at Virginia Over 42.25, won at 65. Spreads went 2-3 and are
+   22-32-3 at -13.20, still the hole.
+
+   The opponent-quality adjustment from quirk 56 has to be scored against what
+   it did. It rejected two Unders and both won:
+
+   | rejected | line | actual |
+   | --- | --- | --- |
+   | Houston at West Virginia | 71.25 | 65 |
+   | Maryland at USC | 57.0 | 56 |
+
+   The Houston one is the sharper lesson because the adjustment was not
+   obviously wrong: it moved the projection from 64.1 to 71.0 against a line
+   of 71.25, which is a coin flip, and a coin flip landing heads is not
+   evidence the coin was read wrong. Maryland at USC won by a single point.
+   Neither result refutes the reasoning. What they do is remove the confidence
+   the write-up carried.
+
+   Scored across all sixteen Unders that cleared the de-meaned agreement rule:
+
+   - rejected on recent form: 4-5
+   - rejected on opponent quality: 0-2
+   - cleared and not carded: 3-2
+   - all sixteen together: 9-7, which is +1.30 units taken blind
+
+   So the filtering added nothing this week and the category's base rule made
+   money without it. That is one week and n=16, against a season where totals
+   are 14-18-2 at -5.80, so it is not a reason to drop the filters. It is a
+   reason to stop describing them as established. Both were invented this
+   month and neither has a scored sample behind it.
+
+58. **Wayshawn Parker took one carry for one yard, the sixth instance of the
+   role-versus-workload failure.** He was 1st string at running back on
+   Saturday morning's ourlads chart, carried 12.4 times a game on the season
+   with a 90.5 offence grade, and Utah won 38-17, which is the game script
+   that should have produced carries. He got one. Quirks 28 and 31 said the
+   depth chart confirms a role and not a workload; this is the clearest
+   instance yet, because every other signal was right and the volume simply
+   did not arrive. The other four props all won, so the screens are not the
+   problem. There is no pre-kickoff source in this project that would have
+   caught it.
 
