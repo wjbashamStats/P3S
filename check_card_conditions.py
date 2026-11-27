@@ -98,6 +98,10 @@ VENUES = {
     "Cincinnati": (39.1310, -84.5165), "Boston College": (42.3350, -71.1664),
     "Nevada": (39.5456, -119.8165), "Baylor": (31.5590, -97.1150),
     "Virginia": (38.0313, -78.5137), "Houston": (29.7216, -95.3496),
+    # week 13
+    "Bowling Green": (41.3779, -83.6294), "North Texas": (33.2080, -97.1530),
+    "Missouri": (38.9359, -92.3335), "Delaware": (39.6800, -75.7520),
+    "North Carolina": (35.9070, -79.0477),
     # week 10
     "UConn": (41.8065, -72.2487), "Wisconsin": (43.0700, -89.4126),
     "Kansas State": (39.2020, -96.5947), "Arizona State": (33.4264, -111.9325),
@@ -115,6 +119,7 @@ SLUGS = {
     "SYRACUSE": "syracuse", "KANSAS ST": "kansas-state", "NC STATE": "north-carolina-state",
     "NEVADA": "nevada", "OREGON ST": "oregon-state", "TEXAS TECH": "texas-tech",
     "UTAH": "utah", "BAYLOR": "baylor", "TROY": "troy",
+    "TEXAS ST": "texas-state", "BYU": "brigham-young", "SYRACUSE": "syracuse",
     "TCU": "tcu", "FRESNO ST": "fresno-state", "TEXAS STATE": "texas-state",
     "BOSTON COL": "boston-college", "AUBURN": "auburn",
     "MEMPHIS": "memphis", "TEXAS TECH": "texas-tech", "IOWA STATE": "iowa-state",

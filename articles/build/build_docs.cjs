@@ -119,19 +119,19 @@ function buildOneDoc({ title, subtitle, lede, sections }) {
   });
 }
 
-const HEAD = 'Week 12 \u00b7 Saturday November 21, 2026';
+const HEAD = 'Week 13 \u00b7 Saturday November 28, 2026';
 
-const QA_NOTE = "Every figure in this card is checked against the source data before it is written. Team grades, five-factor ranks and per-game scoring come from the 2026 PFF team grades and the season-to-date CFBData ranks; each player's role, share and production come from the 2026 PFF season files. Per-game scoring uses each team's own game count, which is nine, ten or eleven this week. Where a rank ends in .5 the teams are tied and it is written as \u201ctied Nth\u201d. Every kickoff on this card is verified Saturday in Eastern time, every prop player was checked against this morning's depth chart, and every venue against the National Weather Service forecast at kickoff.";
+const QA_NOTE = "Every figure in this card is checked against the source data before it is written. Team grades, five-factor ranks and per-game scoring come from the 2026 PFF team grades and the season-to-date CFBData ranks; each player's role, share and production come from the 2026 PFF season files. Per-game scoring uses each team's own game count, which is ten, eleven or twelve this week. Where a rank ends in .5 the teams are tied and it is written as \u201ctied Nth\u201d. Every kickoff on this card is verified Saturday in Eastern time, every prop player was checked against this morning's depth chart, and every venue against the National Weather Service forecast at kickoff.";
 
-const SOURCE_NOTE = "Ratings and the Five Factors come from the 2026 workbook: SP+, TAN, implied team totals and the season-to-date CFBData ranks, out of 138 teams. Player lines are 2026 PFF season to date. Records, ATS and over/under records are TeamRankings, 2026 to date. The PFF team grade file covers ten games for 121 teams, eleven for 15 and nine for 2. Futures prices are the week 12 pull except win totals, which are week 7 and are no longer published.";
+const SOURCE_NOTE = "Ratings and the Five Factors come from the 2026 workbook: SP+, TAN, implied team totals and the season-to-date CFBData ranks, out of 138 teams. Player lines are 2026 PFF season to date. Records, ATS and over/under records are TeamRankings, 2026 to date. The PFF team grade file covers eleven games for 129 teams, twelve for 7 and ten for 2. Futures prices are the week 13 pull except win totals, which are week 7 and are no longer published.";
 
-const RECORD_NOTE = "Season to date: 61-65-5 and two voids, down 11.19 units across 133 graded picks. Spreads 20-29-3 (-11.90u), totals 13-18-2 (-6.80u), props 27-18 and two voids (+6.51u), first-half spreads 1-0 (+1.00u). Props have won five weeks running. Week 11 went 3-2-1 and gained 0.80 units.";
+const RECORD_NOTE = "Season to date: 67-69-5 and two voids, down 9.59 units across 143 graded picks. Spreads 22-32-3 (-13.20u), totals 13-18-2 (-6.80u), props 31-19 and two voids (+9.41u), first-half spreads 1-0 (+1.00u). Props have won six weeks running. Week 12 went 6-4 and gained 1.60 units.";
 
-const NO_TOTALS = "One total, after five weeks with none. The category is 13-18-2 and down 6.80 units and was retired for cause after week 7 went 0-5, so candidates had to clear three tests rather than two: the model, the points check, and the same points check run on each side's last four games. Of the sixteen Unders on the board that cleared the first two, fifteen were contradicted by one of the others. The one that survived, Houston at West Virginia, was then dropped as well: its recent scoring was produced against defences ranked 81st and 45th on average, and both offences face defences ranked 137th and 110th on Saturday, which moves the projection from 64.1 to 71.0 against a line of 71.25. Quarterback availability is reported in each pick's table where a starter has missed time, and is not used to remove picks.";
+const NO_TOTALS = "Three totals, a week after one. Candidates cleared four measures: the model, the points check, the same check on each side's last four games, and that check again with each team scored only against defences of the quality it faces on Saturday. Six of twelve cleared all four. A fourth, UConn at Wyoming Over 45, cleared every one of them by the widest margin on the board and was dropped on the forecast: Laramie is 37 degrees with a 30 mph wind and snow showers. Both the recent-form and opponent-quality screens were built this month and have one week of results between them, in which the opponent-quality version rejected two Unders that won. They are applied because the category is 13-18-2 and down 6.80 units, not because they have been shown to work. Quarterback availability is reported where a starter has missed time and is not used to remove picks.";
 
 const DOC = {
-  file: 'Week12_Betting_Card.docx',
-  title: 'Week 12 Betting Card',
+  file: 'Week13_Betting_Card.docx',
+  title: 'Week 13 Betting Card',
   subtitle: HEAD,
   lede: [],
   sections: [

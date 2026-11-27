@@ -2,11 +2,11 @@ const { chromium } = require('/opt/node22/lib/node_modules/playwright');
 const path = require('path');
 const PAGE_PATH = path.join(__dirname, 'diversions_page.html');
 const GAMES = [
-  ['Georgia Southern', 'Georgia_Southern_at_Troy'],
-  ['Texas A&M',        'Texas_AM_at_Oklahoma'],
-  ['Georgia State',    'Georgia_State_at_Marshall'],
-  ['Pittsburgh',       'Pittsburgh_at_Louisville'],
-  ['Colorado Buffalo', 'Colorado_at_Cincinnati'],
+  ['USC Trojans',      'USC_at_UCLA'],
+  ['UMass',            'UMass_at_Bowling_Green'],
+  ['UCF',              'UCF_at_Colorado'],
+  ['UAB',              'UAB_at_North_Texas'],
+  ['South Carolina',   'South_Carolina_at_Clemson'],
 ];
 const SECTION_RANGES = [
   ['Five Factors', 'Power Ratings', 'context'],

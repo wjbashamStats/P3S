@@ -1,489 +1,583 @@
 {
  "spreads": [
   {
-   "pick": "Troy +9.5",
-   "game": "Georgia Southern Eagles @ Troy Trojans",
-   "img": "Georgia_Southern_at_Troy",
+   "pick": "UCLA +6.5",
+   "game": "USC Trojans @ UCLA Bruins",
+   "img": "USC_at_UCLA",
    "facts": [
     [
      "Book line",
-     "Georgia Southern -9.5"
+     "USC -6.5"
     ],
     [
      "Model number",
-     "Troy by 0.8"
+     "UCLA by 7.9"
     ],
     [
      "Points check",
-     "Georgia Southern by 3.4"
+     "UCLA by 6.7"
     ],
     [
      "SP+ (2026)",
-     "Georgia Southern +3.1, Troy +1.0, home edge +2.9"
+     "UCLA +20.8, USC +14.8, home edge +1.9"
     ],
     [
      "Records",
-     "Georgia Southern 6-4, Troy 4-6"
+     "UCLA 10-1, USC 8-3"
     ],
     [
-     "Troy defence",
-     "87.8 overall, 44th; coverage 86.9, 30th; 26.3 points allowed a game"
+     "UCLA defence",
+     "92.6, 7th; coverage 91.2, 5th; 3rd in Success Rate allowed; 14.5 points allowed a game"
     ],
     [
-     "Georgia Southern against the spread",
-     "9-1, 1st in the country"
+     "Against the spread",
+     "UCLA 9-2, 3rd; USC 3-8, 125th"
     ],
     [
-     "Troy offence",
-     "64.5, 126th; 126th in Success Rate, tied 133rd in Field Position"
+     "UCLA quarterback",
+     "Nico Iamaleava has not played in four games; Ty Dieffenbach has started since"
     ]
    ],
    "paras": [
-    "Georgia Southern lay 9.5 on the road. The rating has Troy winning by 0.8 and the points check, built only from each team's own 2026 scoring and home field, has Georgia Southern winning by 3.4. Both sit well inside the number.",
-    "Troy's defence is the reason. It grades 87.8, 44th nationally, with coverage at 86.9, 30th, and allows 26.3 points a game. Georgia Southern score 27.3. A team that gives up 26 against a team that scores 27 does not usually lose by ten.",
-    "Two facts cut the other way and both are in the table. Georgia Southern are 9-1 against the spread and Troy's offence grades 64.5, 126th of 138, ranking 126th in Success Rate and tied 133rd in Field Position at 21.5 points a game. This is a bet on Troy keeping the game close, not on Troy winning it, and the offence is why the distinction matters."
+    "UCLA are 10-1 and getting 6.5 at home. The model has them winning by 7.9 and the points check by 6.7. Fourteen points between the market and the rating is the widest gap on this board by a factor of two.",
+    "UCLA allow 14.5 points a game. Their defence grades 92.6, 7th nationally, with coverage at 91.2, 5th, and 3rd in Success Rate allowed. Over the last five weeks they have given up 7, 10, 0, 20 and 14. USC's coverage grades 63.0, 123rd. UCLA are 9-2 against the spread, USC 3-8.",
+    "A gap this size usually means the market has something the rating does not. The candidate is the quarterback: Nico Iamaleava has not played in four games and Ty Dieffenbach has started since, grading 63.7 with eight touchdowns and four interceptions. UCLA have gone 4-1 in that stretch and the defence has carried them. The bet is that the market has priced the quarterback change twice."
    ]
   },
   {
-   "pick": "Texas A&M +7.0",
-   "game": "Texas A&M Aggies @ Oklahoma Sooners",
-   "img": "Texas_AM_at_Oklahoma",
+   "pick": "UMass +3.0",
+   "game": "UMass Minutemen @ Bowling Green Falcons",
+   "img": "UMass_at_Bowling_Green",
    "facts": [
     [
      "Book line",
-     "Oklahoma -7.0"
+     "Bowling Green -3.0"
     ],
     [
      "Model number",
-     "Oklahoma by 3.2"
+     "UMass by 5.7"
     ],
     [
      "Points check",
-     "Texas A&M by 1.7"
+     "UMass by 4.3"
     ],
     [
      "SP+ (2026)",
-     "Oklahoma +7.5, Texas A&M +6.9, home edge +2.6"
+     "UMass -10.4, Bowling Green -17.9, home edge +1.8"
     ],
     [
      "Records",
-     "Texas A&M 4-6, Oklahoma 6-4"
-    ],
-    [
-     "Game total",
-     "38.0"
-    ],
-    [
-     "Oklahoma offence",
-     "67.1, 112th; 115th in Success Rate, 132nd in Explosiveness, 22.3 points a game"
-    ],
-    [
-     "Texas A&M defence",
-     "26th in Success Rate allowed, 19.0 points allowed a game"
-    ]
-   ],
-   "paras": [
-    "Oklahoma lay seven at home. SP+ separates these teams by 0.6 of a point before home field. The rating has Oklahoma by 3.2 and the points check has Texas A&M by 1.7.",
-    "The total is 38.0 and the reason is that neither offence works. Oklahoma grade 67.1, 112th of 138, and rank 115th in Success Rate and 132nd in Explosiveness while scoring 22.3 a game. Texas A&M allow 19.0 a game and rank 26th in Success Rate allowed. Seven points is roughly a fifth of the expected total.",
-    "Texas A&M are 4-6 and Oklahoma 6-4, which is where the seven comes from, but the records are built on schedules the ratings already price. The exposure is Texas A&M's own coverage, which grades 66.8 and ranks 108th, against the one part of Oklahoma's offence that can move quickly."
-   ]
-  },
-  {
-   "pick": "Georgia State +2.75",
-   "game": "Georgia State Panthers @ Marshall Thundering Herd",
-   "img": "Georgia_State_at_Marshall",
-   "facts": [
-    [
-     "Book line",
-     "Marshall -2.75"
-    ],
-    [
-     "Model number",
-     "Georgia State by 0.9"
-    ],
-    [
-     "Points check",
-     "Georgia State by 4.7"
-    ],
-    [
-     "SP+ (2026)",
-     "Georgia State -8.3, Marshall -11.9, home edge +2.7"
-    ],
-    [
-     "Records",
-     "both 5-5"
+     "UMass 5-6, Bowling Green 3-8"
     ],
     [
      "Scoring",
-     "Georgia State 32.7 a game, Marshall 21.7"
+     "UMass 25.1 a game, Bowling Green 17.5"
     ],
     [
-     "Marshall defence",
-     "78.5, 95th; run defence 71.5, 115th; 30.7 points allowed a game"
+     "Bowling Green",
+     "run defence 64.6, 134th; offence 65.6, 120th; 127th in Success Rate"
     ],
     [
-     "Georgia State quarterback",
-     "Cameran Brown has not played in three games"
+     "Bowling Green quarterback",
+     "Jay Kastantin has not played in three games"
     ]
    ],
    "paras": [
-    "Marshall lay 2.75 at home. Both measures have Georgia State winning, by 0.9 on the rating and by 4.7 on the points check.",
-    "Georgia State score 32.7 a game against Marshall's 21.7, a gap of eleven points between two 5-5 teams. Marshall's defence grades 78.5, 95th, their run defence 71.5, 115th, and they allow 30.7 a game. Marshall's offence ranks 134th in Finishing Drives, so the scoring gap is not a schedule artifact.",
-    "Georgia State have been without Cameran Brown for three games. Last week that observation was used to remove picks and it removed two winners, so it is recorded here rather than acted on. The 32.7 a game includes his starts, and a reader who wants to discount it has the fact in front of them."
+    "Bowling Green lay three at home and both measures have UMass winning, by 5.7 and 4.3.",
+    "Bowling Green score 17.5 a game. Their offence grades 65.6 and ranks 127th in Success Rate and 133rd in Finishing Drives. Their run defence grades 64.6, 134th of 138. UMass score 25.1 and their defence grades 87.3 with coverage at 88.2, 25th.",
+    "Jay Kastantin has not played in three games and Austin Novosad has taken over on 61 dropbacks. UMass have their own gap, with William Watson III missing three, though he played last week. Both teams are out of contention in the last week of November, which no rating accounts for."
    ]
   },
   {
-   "pick": "Pittsburgh +13.5",
-   "game": "Pittsburgh Panthers @ Louisville Cardinals",
-   "img": "Pittsburgh_at_Louisville",
+   "pick": "UCF +2.5",
+   "game": "UCF Knights @ Colorado Buffaloes",
+   "img": "UCF_at_Colorado",
    "facts": [
     [
      "Book line",
-     "Louisville -13.5"
+     "Colorado -2.5"
     ],
     [
      "Model number",
-     "Louisville by 10.2"
+     "UCF by 4.6"
     ],
     [
      "Points check",
-     "Louisville by 3.5"
+     "UCF by 3.3"
     ],
     [
      "SP+ (2026)",
-     "Louisville +17.1, Pittsburgh +8.8, home edge +1.9"
+     "UCF +2.5, Colorado -4.7, home edge +2.6"
     ],
     [
      "Records",
-     "Louisville 7-3, Pittsburgh 6-4"
-    ],
-    [
-     "Pittsburgh defence",
-     "90.7, 23rd; run defence 92.7, 8th; 5th in Success Rate allowed; 19.4 points allowed a game"
-    ],
-    [
-     "Louisville offence",
-     "83.0, 24th; run game 91.2, 7th; 38.3 points a game"
-    ],
-    [
-     "Pittsburgh quarterback",
-     "Mason Heintschel has not played in three games"
-    ]
-   ],
-   "paras": [
-    "Louisville lay 13.5 at home. The rating has them by 10.2 and the points check has them by 3.5. Both agree Louisville win and neither reaches two scores.",
-    "Pittsburgh allow 19.4 points a game. Their defence grades 90.7, 23rd nationally, ranks 5th in Success Rate allowed and 8th against the run, and Louisville run for a 91.2 grade, 7th, while scoring 38.3 a game. The matchup is strength against strength, and the side that has been more consistent is the one getting points.",
-    "Pittsburgh have been without Mason Heintschel for three games and he has missed five this season. They have still scored 29.7 a game. As with Georgia State, this is disclosed rather than used to move the pick, because last week that inference cost two winners."
-   ]
-  },
-  {
-   "pick": "Cincinnati -3.0",
-   "game": "Colorado Buffaloes @ Cincinnati Bearcats",
-   "img": "Colorado_at_Cincinnati",
-   "facts": [
-    [
-     "Book line",
-     "Cincinnati -3.0"
-    ],
-    [
-     "Model number",
-     "Cincinnati by 6.2"
-    ],
-    [
-     "Points check",
-     "Cincinnati by 5.3"
-    ],
-    [
-     "SP+ (2026)",
-     "Cincinnati +0.5, Colorado -3.9, home edge +1.8"
-    ],
-    [
-     "Records",
-     "Cincinnati 5-5, Colorado 4-6"
+     "UCF 6-5, Colorado 4-7"
     ],
     [
      "Scoring",
-     "Cincinnati 31.0 a game, Colorado 22.0"
+     "UCF 30.2 a game, Colorado 22.5"
     ],
     [
      "Colorado offence",
-     "129th in Finishing Drives, 137th in Field Position, 3-6-1 against the spread"
+     "130th in Finishing Drives, 136th in Field Position"
     ],
     [
-     "Cincinnati defence",
-     "76.3, 104th; 124th in Success Rate allowed; 30.6 points allowed a game"
+     "Against the spread",
+     "UCF 7-4, 14th; Colorado 3-7-1, 124th"
+    ],
+    [
+     "Kickoff",
+     "42F in Boulder, 21 mph wind, 51 per cent chance of rain"
     ]
    ],
    "paras": [
-    "Cincinnati lay three at home and this is the only one of the five laying points. The rating has them by 6.2 and the points check by 5.3, the closest agreement of the five.",
-    "Cincinnati score 31.0 a game to Colorado's 22.0. Their offence grades 80.0, 35th, and ranks 22nd in Success Rate, 24th in Explosiveness and 34th in Finishing Drives. Colorado rank 129th in Finishing Drives and 137th of 138 in Field Position, and they are 3-6-1 against the spread, 117th.",
-    "Cincinnati's defence is the reason three points is available: 76.3 overall, 104th, 124th in Success Rate allowed, 112th in Finishing Drives allowed, and 30.6 points allowed a game. Colorado are also without Isaac Wilson, who did not play last week. A three-point line on a nine-point scoring gap is the whole case, and a defence this poor is how a nine-point gap becomes a one-score game."
-   ]
-  }
- ],
- "props": [
-  {
-   "pick": "Umari Hatcher Over 64.5 receiving yards",
-   "game": "Syracuse Orange @ Boston College Eagles",
-   "facts": [
-    [
-     "Book line",
-     "Over 64.5 receiving yards"
-    ],
-    [
-     "Model projection",
-     "108.6 yards"
-    ],
-    [
-     "2026 production",
-     "1045 yards in 10 games, 104.5 a game"
-    ],
-    [
-     "Single-game record",
-     "median 92 yards, over 64.5 in 6 of 8 games on record"
-    ],
-    [
-     "Role",
-     "100 targets, 10.0 a game, 66 receptions, 8 touchdowns"
-    ],
-    [
-     "Profile",
-     "14.3 average depth of target, 15.8 a catch, 379 routes, 2.76 yards per route run, 79.8 route grade, 349 yards after the catch, 2 drops, long of 76"
-    ],
-    [
-     "Boston College defence",
-     "71.6 overall, 122nd of 138; 28.4 points allowed a game"
-    ],
-    [
-     "Quarterback",
-     "Steve Angeli has started the last four"
-    ]
-   ],
-   "paras": [
-    "Hatcher averages 104.5 receiving yards a game and the line is 64.5, seven yards lower than the number he beat last week with 81. His median single game is 92 and he has cleared 64.5 in six of the eight games on record.",
-    "A hundred targets in ten games is 10.0 a game. He has dropped two balls all season, has 349 yards after the catch and a 79.8 route grade, so the production is not one kind of throw. Steve Angeli has started the last four games, which matters here: this prop was removed last week on the argument that Hatcher's biggest games came with a backup throwing, and he then went for 81 with Angeli playing.",
-    "Boston College's defence grades 71.6, 122nd of 138, and allows 28.4 points a game. The two games Hatcher failed to clear 64.5 were 58 and 12 yards, so the floor is real and this is a volume bet rather than a certainty."
+    "Colorado lay 2.5 at home. SP+ has UCF seven points better before home field, and both measures put UCF on top by three to five.",
+    "UCF score 30.2 a game to Colorado's 22.5 and rank 6th in Field Position on offence. Colorado rank 136th in that and 130th in Finishing Drives, so they start deep and stall. UCF are 7-4 against the spread, Colorado 3-7-1.",
+    "Keyone Jenkins has not played in four games and Alonza Barnett III has started that stretch at a 67.3 grade on 186 dropbacks. Colorado's Isaac Wilson has missed two. UCF's run defence grades 90.1, 34th, against a Colorado run game ranked 111th. Boulder is forecast at 42 degrees with a 21 mph wind and a 51 per cent chance of rain, which trims a scoring edge more than it trims a spread."
    ]
   },
   {
-   "pick": "Wayshawn Parker Over 41.5 rushing yards",
-   "game": "Utah Utes @ TCU Horned Frogs",
+   "pick": "North Texas -3.0",
+   "game": "UAB Blazers @ North Texas Mean Green",
+   "img": "UAB_at_North_Texas",
    "facts": [
     [
      "Book line",
-     "Over 41.5 rushing yards"
+     "North Texas -3.0"
     ],
     [
-     "Model projection",
-     "54.9 yards"
+     "Model number",
+     "North Texas by 8.6"
     ],
     [
-     "2026 production",
-     "764 yards in 10 games, 76.4 a game"
+     "Points check",
+     "North Texas by 7.1"
     ],
     [
-     "Single-game record",
-     "median 64.5 yards, over 41.5 in 5 of 8 games on record"
+     "SP+ (2026)",
+     "North Texas +1.2, UAB -4.6, home edge +2.8"
     ],
     [
-     "Role",
-     "124 carries, 12.4 a game, 9 touchdowns, 40 first downs"
+     "Records",
+     "North Texas 7-4, UAB 6-5"
     ],
     [
-     "Profile",
-     "6.2 yards a carry, 546 yards after contact, 169.8 elusive rating, 49.7 per cent breakaway, 90.5 offence grade, 91.1 run grade, long of 90"
+     "Scoring",
+     "North Texas 40.2 a game, UAB 22.6"
     ],
     [
-     "Utah",
-     "10-0, 37.9 points a game, run game 92.2, 4th in the country"
+     "North Texas offence",
+     "85.3, 19th; 24th in Success Rate, 10th in Explosiveness, 17th in Finishing Drives"
     ],
     [
-     "TCU run defence",
-     "92.8, 6th; 15.2 points allowed a game"
+     "UAB offence",
+     "69.0, 106th; 91st in Success Rate, 113th in Finishing Drives"
     ]
    ],
    "paras": [
-    "Parker averages 76.4 rushing yards a game against a line of 41.5, at 6.2 a carry with a 90.5 offence grade. His median game is 64.5 and he has cleared the line in five of eight.",
-    "The role is settled at 12.4 carries a game on a 10-0 team that runs for a 92.2 grade, 4th in the country, and scores 37.9 a game. His elusive rating is 169.8 and 49.7 per cent of his yardage comes on breakaway runs, which is what turns twelve carries into sixty yards.",
-    "TCU are the problem and they are a real one: their run defence grades 92.8, 6th, and they allow 15.2 points a game. The breakaway share cuts both ways, since three of his eight games were 36, 30 and 2 yards. A line of 41.5 against a 76.4 average is the compensation for that variance."
+    "North Texas lay three at home. The model has them by 8.6 and the points check by 7.1. North Texas are the one favourite here.",
+    "North Texas score 40.2 a game against UAB's 22.6, a gap of nearly eighteen points. Their offence grades 85.3, 19th nationally, ranking 24th in Success Rate, 10th in Explosiveness and 17th in Finishing Drives. UAB's grades 69.0, 106th.",
+    "UAB's defence is why the number is only three: 90.3 overall, 27th, with coverage at 85.1 and 2nd in Explosiveness allowed. They have held opponents to 22.1 a game. North Texas coverage grades 67.1, 109th, so UAB can move the ball through the air if Ryder Burton has time."
    ]
   },
   {
-   "pick": "Dominic Kelley Over 44.5 rushing yards",
-   "game": "Hawaii Rainbow Warriors @ Nevada Wolf Pack",
+   "pick": "Clemson +6.5",
+   "game": "South Carolina Gamecocks @ Clemson Tigers",
+   "img": "South_Carolina_at_Clemson",
    "facts": [
     [
      "Book line",
-     "Over 44.5 rushing yards"
+     "South Carolina -6.5"
     ],
     [
-     "Model projection",
-     "62.9 yards"
+     "Model number",
+     "Clemson by 4.1"
     ],
     [
-     "2026 production",
-     "614 yards in 10 games, 61.4 a game"
+     "Points check",
+     "Clemson by 1.1"
     ],
     [
-     "Single-game record",
-     "median 60 yards, over 44.5 in 5 of 6 games on record"
+     "SP+ (2026)",
+     "South Carolina +8.5, Clemson +1.9, home edge +2.5"
     ],
     [
-     "Role",
-     "133 carries, 13.3 a game, 5 touchdowns, 37 first downs"
+     "Records",
+     "Clemson 7-4, South Carolina 6-5"
     ],
     [
-     "Profile",
-     "4.6 yards a carry, 421 yards after contact, 77.0 elusive rating, 21.0 per cent breakaway, 78.3 run grade, long of 72"
+     "Clemson defence",
+     "90.0, 34th; coverage 89.1, 22nd; 7th in Havoc, 8th in Finishing Drives; 19.6 points allowed a game"
     ],
     [
-     "Hawaii run defence",
-     "70.4, 118th of 138; defence overall 74.3, 112th"
+     "Clemson offence",
+     "66.0, 119th; 134th in Success Rate and 134th in Finishing Drives"
     ],
     [
-     "Hawaii scoring",
-     "19.6 points a game, offence 63.4, 129th"
+     "South Carolina offence",
+     "tied 117th in Field Position; coverage 68.1, 105th"
     ]
    ],
    "paras": [
-    "Kelley averages 61.4 rushing yards a game and the line is 44.5. He has cleared it in five of the six games on record and his median is 60.",
-    "A hundred and thirty-three carries in ten games is 13.3 a game. At 4.6 a carry and a 21.0 per cent breakaway rate he is a volume runner rather than a big-play one, which suits a line set at 44.5: he needs ten ordinary carries, not a long run.",
-    "Hawaii's run defence grades 70.4, 118th of 138, and their offence grades 63.4, 129th, scoring 19.6 a game. A Nevada lead is the script that produces carries, and Nevada's defence grades 87.2 with coverage at 87.1, 27th. The one game he missed the number was 20 yards."
-   ]
-  },
-  {
-   "pick": "Eric Olsen Over 39.5 receiving yards",
-   "game": "Utah State Aggies @ Oregon State Beavers",
-   "facts": [
-    [
-     "Book line",
-     "Over 39.5 receiving yards"
-    ],
-    [
-     "Model projection",
-     "50.4 yards"
-    ],
-    [
-     "2026 production",
-     "497 yards in 10 games, 49.7 a game"
-    ],
-    [
-     "Single-game record",
-     "median 65.5 yards, over 39.5 in 6 of 8 games on record"
-    ],
-    [
-     "Role",
-     "54 targets, 5.4 a game, 44 receptions, 5 touchdowns, 81.5 per cent caught"
-    ],
-    [
-     "Profile",
-     "7.1 average depth of target, 11.3 a catch, 257 routes, 1.93 yards per route run, 82.3 route grade, 264 yards after the catch, 1 drop, long of 40"
-    ],
-    [
-     "Oregon State offence",
-     "85.7, 15th; 38.3 points a game"
-    ],
-    [
-     "Depth chart",
-     "listed second at tight end behind DeCorion Temple, whom he leads 54 targets to 42 and 497 yards to 337"
-    ],
-    [
-     "Oregon State quarterback",
-     "Braden Atkinson did not play last week"
-    ]
-   ],
-   "paras": [
-    "Olsen averages 49.7 receiving yards a game against a line of 39.5, and his median game is 65.5, twenty-six yards clear of the number. He has gone over in six of eight.",
-    "At a 7.1 average depth of target and 81.5 per cent caught he is a short, high-volume target rather than a deep threat, with 264 of his 497 yards coming after the catch and one drop on 54 targets. His route grade is 82.3. Oregon State's offence grades 85.7, 15th in the country, and scores 38.3 a game.",
-    "Oregon State play two tight ends and this morning’s chart lists Olsen second behind DeCorion Temple. He leads Temple 54 targets to 42, 497 yards to 337 and five touchdowns to two, so the ordering does not describe the usage. Braden Atkinson did not play last week, which is noted rather than acted on. Utah State's defence grades 85.8 with run defence at 90.9, 25th, so the game script favours throwing. The two misses on his record were 35 and 11 yards."
-   ]
-  },
-  {
-   "pick": "Louis Brown IV Over 21.5 receiving yards",
-   "game": "Texas Tech Red Raiders @ Baylor Bears",
-   "facts": [
-    [
-     "Book line",
-     "Over 21.5 receiving yards"
-    ],
-    [
-     "Model projection",
-     "34.6 yards"
-    ],
-    [
-     "2026 production",
-     "362 yards in 10 games, 36.2 a game"
-    ],
-    [
-     "Single-game record",
-     "median 45.5 yards, over 21.5 in 4 of 6 games on record"
-    ],
-    [
-     "Role",
-     "53 targets, 5.3 a game, 24 receptions, 3 touchdowns"
-    ],
-    [
-     "Profile",
-     "16.4 average depth of target, 15.1 a catch, 291 routes, 1.24 yards per route run, 62.4 route grade, 45.3 per cent caught, no drops, long of 51"
-    ],
-    [
-     "Texas Tech defence",
-     "91.4, 18th; coverage 88.3, 23rd"
-    ],
-    [
-     "Baylor",
-     "6-4, 29.4 points a game, DJ Lagway has started the last two"
-    ]
-   ],
-   "paras": [
-    "Brown averages 36.2 receiving yards a game against a line of 21.5, and his median game is 45.5. He has cleared the number in four of the six games on record.",
-    "The profile is the risk and the reason at once. At a 16.4 average depth of target he catches 45.3 per cent of what is thrown to him, which is low, but at 15.1 yards a catch two receptions clear the line. He has not dropped a pass all season. A line of 21.5 asks for less than two catches from a receiver getting 5.3 targets a game.",
-    "Texas Tech grade 91.4 on defence, 18th, with coverage at 88.3, 23rd. His two misses were 17 and 0 yards, and the zero is what a low catch rate looks like on a bad day. This is the smallest line of the five and carries the widest range of outcomes."
+    "South Carolina lay 6.5 on the road against a team with the better record. The model has Clemson winning by 4.1 and the points check by 1.1.",
+    "Clemson allow 19.6 points a game. Their defence grades 90.0 with coverage at 89.1, 22nd, and ranks 7th in Havoc and 8th in Finishing Drives allowed. South Carolina start from poor field position, tied 117th, and their own coverage grades 68.1, 105th.",
+    "Clemson's offence is the problem and it is a large one: 66.0 overall, 119th, ranking 134th of 138 in both Success Rate and Finishing Drives at 20.9 points a game. They are getting 6.5 because they cannot score. The bet is that South Carolina cannot score enough either, and at 29.5 a game against this defence that holds up more often than a touchdown spread implies."
    ]
   }
  ],
  "totals": [
   {
-   "pick": "North Carolina / Virginia Over 42.25",
-   "game": "North Carolina Tar Heels @ Virginia Cavaliers",
+   "pick": "NC State / North Carolina Under 53.5",
+   "game": "NC State Wolfpack @ North Carolina Tar Heels",
    "facts": [
     [
      "Book total",
-     "42.25"
+     "53.5"
     ],
     [
      "Model number",
-     "47.4"
+     "49.9"
     ],
     [
      "Points check",
-     "48.2"
+     "52.5"
     ],
     [
      "Same check on each side's last four games",
-     "49.4"
+     "51.9"
     ],
     [
      "Adjusted for opponent quality",
-     "61.0"
+     "47.8"
     ],
     [
-     "North Carolina against defences ranked 57th or worse",
-     "30, 35 and 38 points, 34.3 a game"
+     "Records",
+     "both 5-6"
     ],
     [
-     "Virginia defence",
-     "77th of 138"
+     "Scoring",
+     "NC State 29.0 a game, North Carolina 25.6"
     ],
     [
-     "Tempo",
-     "North Carolina 87th, Virginia 90th"
+     "North Carolina coverage",
+     "86.0, 33rd; NC State 78.4, 58th"
+    ],
+    [
+     "Kickoff",
+     "58F, 8 mph wind, no rain"
     ]
    ],
    "paras": [
-    "The book has 42.25. The model has 47.4, the points check 48.2, and the same check run on each side's last four games 49.4. All three sit above the line.",
-    "The fourth number is the one that matters. Virginia's defence ranks 77th of 138, and in the three games North Carolina have played against defences ranked 57th or worse they scored 30, 35 and 38, which is 34.3 a game against a season figure of 24.8. Virginia have averaged 26.7 against the quality of defence North Carolina bring. Those two together project 61.0.",
-    "Both teams are slow, ranking 87th and 90th in seconds per play, so there will be fewer possessions than a 42-point line usually implies, and neither offence is explosive: North Carolina rank 122nd and Virginia 113th. Virginia have also been held to 7, 13 and 16 points three times this season, all against top-30 defences. North Carolina are not one."
+    "All four measures land under 53.5: 49.9, 52.5, 51.9 and 47.8. The spread between them is six points, the tightest of the three totals.",
+    "Both teams are 5-6 and neither offence is explosive. North Carolina rank 111th in Explosiveness and NC State 65th. North Carolina's coverage grades 86.0, 33rd, and they allow 23.8 a game. Fifty-three and a half needs both sides near 27 and neither has averaged that.",
+    "NC State score 29.0, so the number is reachable if they have a clean day. North Carolina rank 114th in Success Rate allowed. Chapel Hill is 58 degrees with an 8 mph wind and no rain, so weather will not do the work."
+   ]
+  },
+  {
+   "pick": "Oklahoma / Missouri Over 41.5",
+   "game": "Oklahoma Sooners @ Missouri Tigers",
+   "facts": [
+    [
+     "Book total",
+     "41.5"
+    ],
+    [
+     "Model number",
+     "48.9"
+    ],
+    [
+     "Points check",
+     "46.0"
+    ],
+    [
+     "Same check on each side's last four games",
+     "47.8"
+    ],
+    [
+     "Adjusted for opponent quality",
+     "56.1"
+    ],
+    [
+     "Missouri",
+     "29.2 points a game, offence 82.2, 25th; 15th in Explosiveness"
+    ],
+    [
+     "Oklahoma",
+     "22.8 points a game, defence 89.0, 39th; 7th in Success Rate allowed"
+    ],
+    [
+     "Oklahoma over/under record",
+     "3-8, 118th"
+    ]
+   ],
+   "paras": [
+    "Forty-one and a half is a low number for these two. All four measures clear it, by 7.4, 4.5, 6.3 and 14.6.",
+    "Missouri score 29.2 a game on their own. Their offence grades 82.2, 25th, and ranks 15th in Explosiveness and 22nd in Field Position. For the Under to land Oklahoma need to be held near 12, and they have scored 22.8 a game.",
+    "Oklahoma's defence is the reason the number is here: 89.0 overall, 7th in Success Rate allowed, 17.9 points allowed a game. They are 3-8 to the Over, 118th, so the market has watched this happen all year. The adjusted figure of 56.1 is the widest of the three totals and also the one leaning hardest on a single correction."
+   ]
+  },
+  {
+   "pick": "Jacksonville State / Delaware Under 58.0",
+   "game": "Jacksonville State Gamecocks @ Delaware Blue Hens",
+   "facts": [
+    [
+     "Book total",
+     "58.0"
+    ],
+    [
+     "Model number",
+     "52.5"
+    ],
+    [
+     "Points check",
+     "53.9"
+    ],
+    [
+     "Same check on each side's last four games",
+     "54.8"
+    ],
+    [
+     "Adjusted for opponent quality",
+     "53.7"
+    ],
+    [
+     "Jacksonville State",
+     "28.3 points a game, coverage 89.8, 12th; 20.6 allowed a game"
+    ],
+    [
+     "Delaware",
+     "30.8 points a game, defence 80.0, 89th"
+    ],
+    [
+     "Jacksonville State defence",
+     "6th in Explosiveness allowed, 31st in Finishing Drives allowed"
+    ]
+   ],
+   "paras": [
+    "Fifty-eight needs both teams near 29. All four measures land between 52.5 and 54.8, the tightest cluster of the three totals.",
+    "Jacksonville State allow 20.6 points a game. Their coverage grades 89.8, 12th nationally, and they rank 6th in Explosiveness allowed and 31st in Finishing Drives allowed. Delaware score 30.8 but their defence grades 80.0, 89th, and gives up 28.0.",
+    "Delaware are 7-4 against the spread and have been in high-scoring games, which is where the number comes from. Jacksonville State have played over the total in 7 of 11 as well. The Under rests on the better defence of the two showing up rather than on either offence stalling."
+   ]
+  }
+ ],
+ "props": [
+  {
+   "pick": "Umari Hatcher Over 62.5 receiving yards",
+   "game": "Notre Dame Fighting Irish @ Syracuse Orange",
+   "facts": [
+    [
+     "Book line",
+     "Over 62.5 receiving yards"
+    ],
+    [
+     "Model projection",
+     "77.4 yards"
+    ],
+    [
+     "2026 production",
+     "1257 yards in 11 games, 114.3 a game"
+    ],
+    [
+     "Single-game record",
+     "median 103 yards, over 62.5 in 7 of 9 games on record"
+    ],
+    [
+     "Role",
+     "116 targets, 10.5 a game, 77 receptions, 9 touchdowns"
+    ],
+    [
+     "Profile",
+     "14.5 average depth of target, 16.3 a catch, 431 routes, 2.92 yards per route run, 81.9 route grade, 421 yards after the catch, 2 drops, long of 76"
+    ],
+    [
+     "Notre Dame defence",
+     "93.9, 1st of 138; coverage 91.4, 4th; 12.8 points allowed a game"
+    ],
+    [
+     "Last two games",
+     "81 and 212 yards"
+    ],
+    [
+     "Kickoff",
+     "41F in Syracuse, 12 mph wind, 63 per cent chance of rain"
+    ]
+   ],
+   "paras": [
+    "Hatcher averages 114.3 receiving yards a game and the line is 62.5. He went for 212 last week and 81 the week before. His median game is 103.",
+    "A hundred and sixteen targets in eleven games is 10.5 a game. He has two drops all season, 421 yards after the catch, and a 2.92 yards per route run on 431 routes. The volume has not moved all year.",
+    "Notre Dame grade 93.9 on defence, 1st of 138, with coverage at 91.4, 4th, and allow 12.8 points a game. No other opponent here is close. The line has come down two yards from last week after he beat it by 150, which prices the opponent rather than the player. Rain is likely at kickoff, 63 per cent, which is the second strike against him after the opponent."
+   ]
+  },
+  {
+   "pick": "Torrance Burgess Jr. Over 95.5 rushing yards",
+   "game": "Texas State Bobcats @ Utah State Aggies",
+   "facts": [
+    [
+     "Book line",
+     "Over 95.5 rushing yards"
+    ],
+    [
+     "Model projection",
+     "122.1 yards"
+    ],
+    [
+     "2026 production",
+     "1366 yards in 11 games, 124.2 a game"
+    ],
+    [
+     "Single-game record",
+     "median 140 yards, over 95.5 in 6 of 9 games on record"
+    ],
+    [
+     "Role",
+     "197 carries, 17.9 a game, 7 touchdowns, 55 first downs"
+    ],
+    [
+     "Profile",
+     "6.9 yards a carry, 850 yards after contact, 111.3 elusive rating, 47.4 per cent breakaway, 82.9 offence grade, 86.1 run grade, long of 76"
+    ],
+    [
+     "Texas State",
+     "38.7 points a game, run game 89.0, 21st"
+    ],
+    [
+     "Utah State",
+     "run defence 89.3, 39th; 17.2 points a game on offence"
+    ]
+   ],
+   "paras": [
+    "Burgess carries 17.9 times a game at 6.9 a carry. His median game is 140 against a line of 95.5.",
+    "Texas State score 38.7 a game and their run game grades 89.0, 21st. Utah State score 17.2, which is the script that keeps a lead and keeps handing off. Burgess has 55 rushing first downs and a 47.4 per cent breakaway rate.",
+    "Utah State's run defence grades 89.3, 39th, better than their record suggests. Three of his nine logged games came in under the line at 77, 51 and 33 yards, so the floor is real. The three biggest were 208, 224 and 196."
+   ]
+  },
+  {
+   "pick": "Eric Olsen Over 38.5 receiving yards",
+   "game": "Oregon State Beavers @ Fresno State Bulldogs",
+   "facts": [
+    [
+     "Book line",
+     "Over 38.5 receiving yards"
+    ],
+    [
+     "Model projection",
+     "54.3 yards"
+    ],
+    [
+     "2026 production",
+     "546 yards in 11 games, 49.6 a game"
+    ],
+    [
+     "Single-game record",
+     "median 65 yards, over 38.5 in 7 of 9 games on record"
+    ],
+    [
+     "Role",
+     "59 targets, 5.4 a game, 48 receptions, 5 touchdowns, 81.4 per cent caught"
+    ],
+    [
+     "Profile",
+     "7.4 average depth of target, 11.4 a catch, 275 routes, 1.99 yards per route run, 83.7 route grade, 288 yards after the catch, 1 drop, long of 40"
+    ],
+    [
+     "Oregon State offence",
+     "87.2, 13th; 37.6 points a game"
+    ],
+    [
+     "Fresno State defence",
+     "78.8, 95th; run defence 72.9, 115th"
+    ]
+   ],
+   "paras": [
+    "Olsen cleared this line last week with 49 and the number has come down a yard. His median game is 65, twenty-six clear of 38.5, and he has gone over in seven of nine.",
+    "At a 7.4 average depth of target and 81.4 per cent caught he is a short, high-volume target with one drop on 59 targets. His route grade is 83.7 and 288 of his 546 yards come after the catch. Oregon State's offence grades 87.2, 13th, and scores 37.6 a game.",
+    "He is listed second at tight end behind DeCorion Temple again, as he was last week, and leads him 59 targets to 44 and 546 yards to 337. Fresno State's defence grades 78.8, 95th. His two misses on record were 35 and 11 yards."
+   ]
+  },
+  {
+   "pick": "Legend Glasker Over 52.5 receiving yards",
+   "game": "Cincinnati Bearcats @ BYU Cougars",
+   "facts": [
+    [
+     "Book line",
+     "Over 52.5 receiving yards"
+    ],
+    [
+     "Model projection",
+     "78.8 yards"
+    ],
+    [
+     "2026 production",
+     "735 yards in 11 games, 66.8 a game"
+    ],
+    [
+     "Single-game record",
+     "median 66 yards, over 52.5 in 6 of 9 games on record"
+    ],
+    [
+     "Role",
+     "60 targets, 5.5 a game, 47 receptions, 5 touchdowns, 78.3 per cent caught"
+    ],
+    [
+     "Profile",
+     "9.3 average depth of target, 15.6 a catch, 219 routes, 3.36 yards per route run, 79.8 route grade, 396 yards after the catch, 1 drop, long of 75"
+    ],
+    [
+     "BYU",
+     "9-2, 30.7 points a game, offence 84.3, 21st"
+    ],
+    [
+     "Cincinnati defence",
+     "76.2, 103rd; coverage 73.2, 81st; 30.4 points allowed a game"
+    ]
+   ],
+   "paras": [
+    "Glasker averages 66.8 a game against a line of 52.5, with a median of 66. He catches 78.3 per cent of what comes his way and has one drop on 60 targets.",
+    "He gains 3.36 yards per route run. Three hundred and ninety-six of his 735 yards come after the catch, which is where a 9.3 average depth of target turns into 15.6 a reception. BYU are 9-2 and score 30.7 a game.",
+    "Cincinnati's defence grades 76.2, 103rd, with coverage at 73.2, 81st, and they allow 30.4 points a game. His record is volatile: 131, 9, 99, 66, 54, 87, 118, 3 and 29. Two of those nine were single digits."
+   ]
+  },
+  {
+   "pick": "Louis Brown IV Over 26.5 receiving yards",
+   "game": "Baylor Bears @ Houston Cougars",
+   "facts": [
+    [
+     "Book line",
+     "Over 26.5 receiving yards"
+    ],
+    [
+     "Model projection",
+     "36.8 yards"
+    ],
+    [
+     "2026 production",
+     "398 yards in 11 games, 36.2 a game"
+    ],
+    [
+     "Single-game record",
+     "median 36 yards, over 26.5 in 4 of 7 games on record"
+    ],
+    [
+     "Role",
+     "56 targets, 5.1 a game, 26 receptions, 3 touchdowns"
+    ],
+    [
+     "Profile",
+     "16.3 average depth of target, 15.3 a catch, 321 routes, 1.24 yards per route run, 62.6 route grade, 46.4 per cent caught, no drops, long of 51"
+    ],
+    [
+     "Houston defence",
+     "75.2, 110th; coverage 67.0, 110th; 8-3"
+    ],
+    [
+     "Last out",
+     "36 yards on 2 receptions against Texas Tech"
+    ]
+   ],
+   "paras": [
+    "Brown cleared this number last week with 36 against Texas Tech, who grade 18th on defence. The line has gone up five yards and Houston grade 110th.",
+    "At a 16.3 average depth of target he catches 46.4 per cent of his targets, which is low, but at 15.3 a reception two catches clear the line. He has not dropped a pass all season. Houston's coverage grades 67.0, 110th, and they allow 24.1 points a game.",
+    "The low catch rate is the risk and it has produced a zero already this season, along with a 17. Four of his seven logged games cleared 26.5 and the four were 79, 74, 68 and 36."
    ]
   }
  ]

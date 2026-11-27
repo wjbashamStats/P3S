@@ -1293,3 +1293,35 @@ list.
    reasoning was. Worth asking at the end of each week which picks actually
    went out, rather than assuming the card and the published set are the same
    thing.
+
+60. **Week 13 card: five spreads, three totals, five props, and a total
+   dropped on the forecast.** UConn at Wyoming Over 45 cleared all four totals
+   measures by the widest margin on the board, 50.7 on the model rising to
+   58.0 adjusted against a line of 45. Laramie is 37 degrees with a 30 mph
+   wind and snow showers at kickoff. It came off and NC State at North
+   Carolina Under 53.5 went on in its place, which was 5th of the six that
+   cleared and is forecast at 58 degrees with an 8 mph wind.
+
+   This is the first time weather has removed a pick rather than annotated
+   one. The thresholds in `check_card_conditions.py` are 20 mph and 50 per
+   cent, and 30 mph with snow is far past both. Two other warnings were
+   disclosed rather than acted on: Boulder at 21 mph and 51 per cent for the
+   UCF spread, where wind costs a scoring edge more than a number, and
+   Syracuse at 63 per cent rain for the Hatcher prop.
+
+   UCLA +6.5 is the largest market disagreement this project has produced. The
+   model has UCLA by 7.9 and the book has them getting 6.5 at home, a gap of
+   14.4 against a board where the next widest is 7.7. UCLA are 10-1, 9-2
+   against the spread, allow 14.5 points a game and grade 7th on defence and
+   5th in coverage. USC are 8-3 and 3-8 against the spread. A web search
+   returned only 2025 results for the fixture and could not confirm the
+   number, so it rests on the Odds API feed alone. The known candidate for the
+   market's view is Nico Iamaleava, who has not played in four games, with Ty
+   Dieffenbach starting since at a 63.7 grade. Taken, with that disclosed.
+
+   The QA caught two false claims before the build: Bowling Green described as
+   the lowest-scoring team on the card when Utah State score 17.2 against
+   their 17.5, and 41.5 called the second lowest total on the board when at
+   least five sit below it. Both were superlatives the registry flagged and
+   checking them showed they were wrong, which is the case for keeping that
+   check even though most of what it flags turns out to be true.
