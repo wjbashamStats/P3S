@@ -1381,3 +1381,27 @@ list.
    Carolina scored 6 points in each of their last two games. The rule for
    next week is that every sentence about a team's history gets looked up
    before it is written, not after.
+
+63. **Two pieces of jargon in an elliptical sentence.** Every spread opened
+   the same way and none of them parsed:
+
+   > UCLA are 10-1 and getting 6.5 at home. The model has them winning by
+   > 7.9, the points check by 6.7.
+
+   "Getting 6.5" has no object. "Lay three at home", used on the other four,
+   is the same problem from the other side. And "the points check by 6.7"
+   drops its verb, so the second half of the sentence only works if the
+   reader already knows what a points check is.
+
+   Neither term was defined anywhere in the document. "Model number" and
+   "points check" head columns in every facts table and appear throughout
+   the prose, and a reader had no way to learn that the first is SP+ with
+   home field and the second is each team's own scoring with no rating in it
+   at all. The source note now says so, and adds that a pick is only taken
+   when the two agree, which is the whole selection rule stated once.
+
+   All five openers now name the favourite, the number and the direction in
+   plain words. This is the third pass over the same prose in one session,
+   after the card-scoped comparisons and the flourish clauses, and each pass
+   found something the previous one left. Writing it plainly the first time
+   is cheaper than three rounds of stripping.
