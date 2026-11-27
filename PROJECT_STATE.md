@@ -1429,3 +1429,30 @@ list.
    jargon and elliptical verb, and this one supplied the antecedent that was
    missing from all three earlier versions. Each pass fixed what it was
    looking for and left what it was not.
+
+65. **The points check is out of the card.** It headed a row on every spread
+   and total, appeared in every opening paragraph and was defined in the
+   source note, and the reader found it confusing rather than useful. Four
+   passes went into explaining it better. The right answer was to take it
+   out.
+
+   It is a selection input, not something a reader acts on, and the card is
+   for the reader. The quantity still does its job: a pick is only taken when
+   the model number and each team's own scoring point the same way, and the
+   source note says that in those words without naming a term. Nothing about
+   how picks are chosen has changed.
+
+   What went: the row from all thirteen picks, the mention from all eight
+   spread and total openers, the definition from the source note, and the
+   phrase from the no-totals note. Zero occurrences in the rendered document,
+   checked against the PDF text rather than the source. The two derived
+   totals rows were renamed with it, so "Same check on each side's last four
+   games" is now "Last four games each side".
+
+   `qa_card` no longer requires the row on spreads or totals and still checks
+   it when a card chooses to show one, the same treatment the Gap and
+   Residual rows got. Check count went from 173 to 165.
+
+   The general lesson, on the fifth pass over these same sentences: when a
+   term needs explaining more than once, the question is whether it belongs
+   in the document at all, not how to word the explanation.

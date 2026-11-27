@@ -323,9 +323,13 @@ class QA:
                 ex = f"{abs(x):g}"
                 out.add(ex)
                 return out
+            # The Points check row was dropped from the card: the term confused
+            # the reader and the quantity is a selection input, not something
+            # they act on. Still checked if a card chooses to show it.
             parts = [(forms(book), "Book line"),
-                     (forms(model), "Model number"),
-                     (forms(pts), "Points check")]
+                     (forms(model), "Model number")]
+            if self.fact(it, "Points check"):
+                parts.append((forms(pts), "Points check"))
             allok = True
             for want, label in parts:
                 got = self.fact(it, label) or ""
@@ -337,11 +341,9 @@ class QA:
         for it in self.content.get("totals", []):
             g = self.game_of(it)
             r = self.calc[(g["away_team"], g["home_team"])]
-            want = [(fmt(abs(r["pred_total"])), "Model number"),
-                    # the Residual row was dropped for the same reason the Gap row
-                    # was: quirk 23 retired it as a selection signal and it names
-                    # a quantity the reader cannot act on. Checked only if present.
-                    (fmt(r["pts_total"]), "Points check")]
+            want = [(fmt(abs(r["pred_total"])), "Model number")]
+            if self.fact(it, "Points check"):
+                want.append((fmt(r["pts_total"]), "Points check"))
             allok = True
             for w, label in want:
                 got = self.fact(it, label) or ""
