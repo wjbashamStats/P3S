@@ -1325,3 +1325,28 @@ list.
    least five sit below it. Both were superlatives the registry flagged and
    checking them showed they were wrong, which is the case for keeping that
    check even though most of what it flags turns out to be true.
+
+61. **Never compare a team to the other teams on the card.** The card is an
+   arbitrary set of five or thirteen games chosen by the model that week. That
+   a defence is the best one on it, or that a total is the tightest of three,
+   says nothing about whether the pick wins. Comparisons belong against FBS as
+   a whole, which is what every rank column already gives, or against a
+   conference where that is the relevant field.
+
+   Four of these were in the week 13 card before it shipped: "the tightest of
+   the three totals", "the widest of the three totals", "the tightest cluster
+   of the three totals" and "no other opponent here is close". Earlier weeks
+   carried more, including "the heaviest workload of any back who cleared the
+   screens", "the highest on this card" and "the lowest figure among the ten
+   teams in these five games". Some were true and all were noise.
+
+   The superlative registry did not catch them because it keys on a word list
+   and these used tightest, widest and cluster. `qa_card.check_card_scope`
+   now flags the scope phrase directly, whatever adjective precedes it, and
+   `test_card_scope.py` pins nine phrases that must flag and seven that must
+   not, the latter including real FBS and conference comparisons so the check
+   does not swallow those too.
+
+   A board-wide statement is different and stays allowed: "the widest gap on
+   this board" describes the model's output across all 66 games, which is the
+   actual universe the pick was chosen from.

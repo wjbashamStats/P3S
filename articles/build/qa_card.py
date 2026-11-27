@@ -141,6 +141,32 @@ class QA:
                 return ranks
         return set()
 
+    # The card is an arbitrary set of games, so ranking a team against the
+    # others on it says nothing about the pick. Comparisons belong against
+    # FBS as a whole, where the rank columns already live, or a conference.
+    CARD_SCOPE = re.compile(
+        r"[^.]*\b(?:on (?:this|the) card"
+        r"|of the (?:two|three|four|five|six) (?:totals|props|spreads|picks|games)"
+        r"|(?:any|no) (?:other )?(?:team|player|opponent|defence|defense|offence|offense)"
+        r" (?:here|on (?:this|the) card)"
+        r"|among (?:these|the) (?:two|three|four|five|six|teams on)"
+        r"|(?:these|those) (?:two|three|four|five) (?:picks|games|totals|props)"
+        r"|on these picks)\b[^.]*\.", re.I)
+
+    def check_card_scope(self):
+        print("\n--- comparisons must be against FBS or a conference, not the card ---")
+        bad = 0
+        for sec in ("spreads", "totals", "props"):
+            for it in self.content.get(sec, []):
+                for m in self.CARD_SCOPE.finditer(self.text(it)):
+                    bad += 1
+                    self.ok(False, "comparison scoped to the card",
+                            f"{it['pick']}: {m.group(0).strip()[:90]}")
+                    print(f"  FAIL {it['pick']:<38}{m.group(0).strip()[:70]}")
+        if not bad:
+            print("  ok   no comparison is scoped to the card")
+        self.checks += 1
+
     def check_ties(self):
         print("\n--- ranks that are ties must be written 'tied Nth' ---")
         flagged = 0
@@ -549,6 +575,7 @@ def main():
     args = ap.parse_args()
     qa = QA(args.week, args.season)
     qa.check_kickoffs()
+    qa.check_card_scope()
     qa.check_ties()
     qa.check_grades()
     qa.check_numbers()
