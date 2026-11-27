@@ -153,6 +153,51 @@ class QA:
         r"|(?:these|those) (?:two|three|four|five) (?:picks|games|totals|props)"
         r"|on these picks)\b[^.]*\.", re.I)
 
+    # Sentences that state a fact and then append a clause restating it as a
+    # lesson. The numbers are the argument; the flourish adds nothing and is
+    # the clearest tell that a person did not write it.
+    FLOURISH = [
+        (r"\bthe (bet|case|risk|problem|question|tell|catch|read) (is|here is)\b", "the X is"),
+        (r"\bis the (reason|problem|risk|case|tell|point|whole case)\b", "is the X"),
+        (r"\b(the|a) floor is real\b", "the floor is real"),
+        (r"\brests on\b[^.]*\brather than\b", "rests on X rather than Y"),
+        (r",\s*which is (where|why|what|how|the)\b", ", which is where/why"),
+        (r"\bbetter than (their|his|its|the) \w+ suggests?\b", "better than X suggests"),
+        (r"\bmore often than\b[^.]*\bimplies\b", "more often than X implies"),
+        (r"\bwill not do the work\b", "will not do the work"),
+        (r"\bhas watched this happen\b", "has watched this happen"),
+        (r"\bno rating accounts for\b", "no rating accounts for"),
+        (r"\bsecond strike\b", "second strike"),
+        (r"\bshould be read as\b", "should be read as"),
+        (r"\band it is a (large|big|small|real) one\b", "and it is a large one"),
+        (r"\busually means\b", "usually means"),
+        (r"\bthe script that\b", "the script that"),
+        (r"\bis volatile\b", "is volatile"),
+        (r"\bis what\b[^.]*\blooks like\b", "is what X looks like"),
+        (r"\bcuts both ways\b", "cuts both ways"),
+        (r"\bthe one to watch\b", "the one to watch"),
+        (r"\bsays nothing about\b", "says nothing about"),
+        (r"\bwhich is exactly\b", "which is exactly"),
+        (r"\bthat is the\b[^.]*\bshape\b", "that is the shape of"),
+        (r"\bnot \w+, (but )?\w+\b.{0,12}$", "not X, Y sentence ending"),
+    ]
+
+    def check_flourish(self):
+        print("\n--- no clause that restates a fact as a lesson ---")
+        bad = 0
+        for sec in ("spreads", "totals", "props"):
+            for it in self.content.get(sec, []):
+                t = self.text(it)
+                for pat, label in self.FLOURISH:
+                    for m in re.finditer(pat, t, re.I):
+                        bad += 1
+                        self.ok(False, "flourish clause",
+                                f"{it['pick']}: {label} -> {m.group(0).strip()[:60]}")
+                        print(f"  FAIL {it['pick']:<36}{label:<28}{m.group(0).strip()[:40]}")
+        if not bad:
+            print("  ok   no flourish clauses")
+        self.checks += 1
+
     def check_card_scope(self):
         print("\n--- comparisons must be against FBS or a conference, not the card ---")
         bad = 0
@@ -576,6 +621,7 @@ def main():
     qa = QA(args.week, args.season)
     qa.check_kickoffs()
     qa.check_card_scope()
+    qa.check_flourish()
     qa.check_ties()
     qa.check_grades()
     qa.check_numbers()

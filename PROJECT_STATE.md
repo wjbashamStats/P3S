@@ -1350,3 +1350,34 @@ list.
    A board-wide statement is different and stays allowed: "the widest gap on
    this board" describes the model's output across all 66 games, which is the
    actual universe the pick was chosen from.
+
+62. **The flourish register, and a false claim that no check would have
+   caught.** The four card-scoped comparisons in quirk 61 were one symptom of
+   a wider habit: state a fact, then append a clause restating it as a
+   lesson. Twenty-four instances were in the week 13 card. A sample:
+
+   > the bet is that / is the problem and it is a large one / so the floor is
+   > real / rests on the better defence showing up rather than / which is
+   > where the number comes from / better than their record suggests / so the
+   > market has watched this happen all year / which trims a scoring edge
+   > more than it trims a spread / so weather will not do the work / which is
+   > the second strike against him / his record is volatile / which no rating
+   > accounts for / more often than a touchdown spread implies
+
+   None of it carries information the numbers in the same sentence do not.
+   `qa_card.check_flourish` now matches twenty-three patterns of this shape
+   and all thirteen picks were rewritten against it.
+
+   Rewriting produced a worse error than the thing it fixed. Reaching for a
+   closing line on Clemson I wrote that South Carolina "have not beaten a
+   top-40 defence by a touchdown this season". Checking it: they beat
+   Oklahoma 42-25 on 31 October and Oklahoma's defence grades 39th. The
+   sentence was invented to fill the slot the flourish had occupied.
+
+   Nothing in the QA would have caught it. The superlative registry keys on
+   superlative words, the tie checker on rank numbers, the new flourish check
+   on phrasing. A plain negative claim about a team's season passes all
+   three. The replacement is drawn from the schedule and is checkable: South
+   Carolina scored 6 points in each of their last two games. The rule for
+   next week is that every sentence about a team's history gets looked up
+   before it is written, not after.
