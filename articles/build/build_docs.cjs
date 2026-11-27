@@ -77,14 +77,8 @@ function sectionChildren({ title, intro, items, withImages }, isFirst) {
     if (withImages && it.img) {
       const a = path.join(DIR, `${it.img}_context.png`);
       const b = path.join(DIR, `${it.img}_matchups.png`);
-      if (fs.existsSync(a)) {
-        kids.push(image(a));
-        kids.push(caption('Five Factors and power ratings, captured from the CFB Betting Hub.'));
-      }
-      if (fs.existsSync(b)) {
-        kids.push(image(b));
-        kids.push(caption('Unit matchups: each offensive unit grade against the opposing defensive unit. Edge = offense minus defense.'));
-      }
+      if (fs.existsSync(a)) kids.push(image(a));
+      if (fs.existsSync(b)) kids.push(image(b));
     }
   });
   return kids;
