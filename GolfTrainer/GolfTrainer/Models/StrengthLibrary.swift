@@ -46,6 +46,70 @@ enum LiftProgression {
     }
 }
 
+/// Workout intensity. Hard is the workout as written; Medium and Light trim sets (and Light trims load).
+/// Reps, tempo and rest stay as prescribed.
+enum WorkoutIntensity: String, CaseIterable, Identifiable {
+    case light, medium, hard
+
+    static let key = "workoutIntensity"
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .light: return "Light"
+        case .medium: return "Medium"
+        case .hard: return "Hard"
+        }
+    }
+
+    var about: String {
+        switch self {
+        case .light: return "About half the sets, at about 90% of last time's weight. For recovery days and tournament weeks."
+        case .medium: return "About three-quarters of the sets, at last time's weight."
+        case .hard: return "The workout as written. If you completed every set last time, the weight goes up (Poliquin's rule)."
+        }
+    }
+
+    var setsFactor: Double {
+        switch self {
+        case .light: return 0.5
+        case .medium: return 0.75
+        case .hard: return 1
+        }
+    }
+
+    func scaledSets(_ sets: Int) -> Int {
+        max(1, Int((Double(sets) * setsFactor).rounded()))
+    }
+
+    /// Suggested weight from last time's result at this intensity.
+    func weight(lastWeight: Double, completedAllSets: Bool, unit: String) -> Double {
+        guard lastWeight > 0 else { return 0 }
+        switch self {
+        case .light:
+            let step = LiftProgression.step(unit: unit)
+            return max(step, ((lastWeight * 0.9) / step).rounded() * step)
+        case .medium:
+            return lastWeight
+        case .hard:
+            return LiftProgression.suggestedWeight(lastWeight: lastWeight, completedAllSets: completedAllSets, unit: unit)
+        }
+    }
+
+    /// The part of the hint that explains the suggested weight.
+    func reason(lastWeight: Double, completedAllSets: Bool, unit: String) -> String {
+        guard lastWeight > 0 else { return "" }
+        switch self {
+        case .light: return " Light: about 90% of that."
+        case .medium: return " Medium: same weight."
+        case .hard:
+            return completedAllSets
+                ? " Every set done, so +\(LiftProgression.step(unit: unit).formatted()) \(unit) (Poliquin's rule)."
+                : " Same weight until you complete every set."
+        }
+    }
+}
+
 /// A preset that loads several exercises at once. `pair` is the A1/A2 label.
 struct Workout: Identifiable, Hashable {
     struct Item: Hashable {

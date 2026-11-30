@@ -194,6 +194,8 @@ nav.tabs button[aria-current="page"] { color: var(--accent); }
 .drill { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .drill .meter { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .drill .meter i { display: block; height: 100%; background: var(--accent); }
+.intensity { display: flex; flex-direction: column; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
+.intensity input[type=range] { width: 100%; accent-color: var(--accent); }
 .rest-timer { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--ink-2); }
 .rest-timer.ready { color: var(--good); }
 .mm { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
@@ -422,12 +424,34 @@ const coachVideos = (coach) => COACH_VIDEOS[coach] || [];
 const allCoachVideos = () => Object.values(COACH_VIDEOS).flat();
 const coachDrills = () => S.mobdrill || [];
 const coachTemplate = (r) => ({ name: r.name, cat: "mobility", metric: "sets", reps: r.sets || 3, goal: null, dose: r.dose || "", how: r.how || "", src: r.coach || "Coach", link: r.link || "", id: r.id });
-const loadWorkout = (w, drills) => { let n = 0; for (const [name, o] of w.items) { const t = drillTemplate(name); if (t && !drills.some((d) => d.name === name)) { drills.push(newDrillFrom(t, o)); n++; } } return n; };
+const loadWorkout = (w, drills, level = "hard") => { let n = 0; for (const [name, o] of w.items) { const t = drillTemplate(name); if (t && !drills.some((d) => d.name === name)) { drills.push(newDrillFrom(t, o, level)); n++; } } return n; };
 const drillTemplate = (name) => DRILLS.find((d) => d.name === name) || allCoachVideos().find((d) => d.name === name) || (() => { const r = coachDrills().find((c) => c.name === name); return r ? coachTemplate(r) : null; })();
 const routineNames = () => (S.setting || []).find((x) => x.id === "setting-routine")?.names || [];
 async function setRoutine(names) { await saveRec({ id: "setting-routine", kind: "setting", date: "2000-01-01T00:00:00.000Z", names }); }
-function newDrillFrom(t, o = {}) {
-  const d = { name: t.name, metric: t.metric, attempts: t.metric === "makes" ? 0 : t.metric === "degrees" ? 1 : (o.sets ?? t.reps), successes: 0, value: 0, value2: 0, dose: t.dose || "", notes: "", reps: o.sets ?? t.reps, hist: [] };
+// Workout intensity. Hard is the workout as written; Medium and Light trim sets (and Light trims load).
+// Reps, tempo and rest stay as prescribed.
+const INTENSITIES = [
+  { key: "light", title: "Light", setsFactor: 0.5, about: "About half the sets, at about 90% of last time's weight. For recovery days and tournament weeks." },
+  { key: "medium", title: "Medium", setsFactor: 0.75, about: "About three-quarters of the sets, at last time's weight." },
+  { key: "hard", title: "Hard", setsFactor: 1, about: "The workout as written. If you completed every set last time, the weight goes up (Poliquin's rule)." },
+];
+const intensityOf = (key) => INTENSITIES.find((x) => x.key === key) || INTENSITIES[2];
+const scaleSets = (sets, key) => Math.max(1, Math.round((Number(sets) || 1) * intensityOf(key).setsFactor));
+const roundLoad = (w, unit) => { const step = unit === "kg" ? 2.5 : 5; return Math.max(step, Math.round(w / step) * step); };
+// Suggested weight from last time's result at a given intensity.
+function intensityWeight(lastWeight, completedAll, key, unit) {
+  if (!(lastWeight > 0)) return 0;
+  const step = unit === "kg" ? 2.5 : 5;
+  if (key === "light") return roundLoad(lastWeight * 0.9, unit);
+  if (key === "medium") return lastWeight;
+  return completedAll ? lastWeight + step : lastWeight;
+}
+let savedIntensity = (() => { try { return localStorage.getItem("golf-intensity") || "hard"; } catch (e) { return "hard"; } })();
+function setSavedIntensity(key) { savedIntensity = key; try { localStorage.setItem("golf-intensity", key); } catch (e) { /* ignore */ } }
+function newDrillFrom(t, o = {}, level = null) {
+  const baseSets = o.sets ?? t.reps;
+  const sets = level ? scaleSets(baseSets, level) : baseSets;
+  const d = { name: t.name, metric: t.metric, attempts: t.metric === "makes" ? 0 : t.metric === "degrees" ? 1 : sets, successes: 0, value: 0, value2: 0, dose: t.dose || "", notes: "", reps: sets, hist: [] };
   if (o.pair) d.pair = o.pair;
   if (t.metric === "lift") {
     d.value2 = o.repsPerSet ?? t.repsPerSet ?? 0; d.tempo = o.tempo ?? t.tempo ?? ""; d.rest = o.rest ?? t.rest ?? 0;
@@ -435,8 +459,10 @@ function newDrillFrom(t, o = {}) {
     if (last) {
       const done = last.successes >= last.attempts && last.attempts > 0;
       const step = weightUnit() === "kg" ? 2.5 : 5;
-      d.value = last.value ? (done ? +last.value + step : +last.value) : 0;
-      d.hint = `Last time: ${last.successes}/${last.attempts} × ${last.value2 || "?"} @ ${last.value ? last.value + " " + weightUnit() : "bodyweight"}.` + (last.value ? (done ? ` Every set done, so +${step} ${weightUnit()} (Poliquin's rule).` : " Same weight until you complete every set.") : "");
+      const key = level || "hard";
+      d.value = intensityWeight(+last.value || 0, done, key, weightUnit());
+      const why = !last.value ? "" : key === "light" ? ` Light: about 90% of that.` : key === "medium" ? " Medium: same weight." : done ? ` Every set done, so +${step} ${weightUnit()} (Poliquin's rule).` : " Same weight until you complete every set.";
+      d.hint = `Last time: ${last.successes}/${last.attempts} × ${last.value2 || "?"} @ ${last.value ? last.value + " " + weightUnit() : "bodyweight"}.` + why;
     }
   }
   return d;
@@ -617,10 +643,12 @@ const LOCAL_KEY = "golf-trainer-v1";
 const LOCAL_MEDIA = {}; // localKey -> object URL (this visit only)
 const byId = (kind, id) => S[kind].find((r) => r.id === id);
 
+// Newest first; records logged in the same minute fall back to when they were saved.
+const byNewest = (a, b) => (new Date(b.date) - new Date(a.date)) || String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
 function ingest(records) {
   for (const k of KINDS) S[k] = [];
   for (const r of records) if (r && S[r.kind]) S[r.kind].push(r);
-  for (const k of KINDS) S[k].sort((a, b) => new Date(b.date) - new Date(a.date));
+  for (const k of KINDS) S[k].sort(byNewest);
   render();
 }
 function allRecords() { return KINDS.flatMap((k) => S[k]); }
@@ -629,7 +657,7 @@ async function saveRec(rec) {
   const clean = JSON.parse(JSON.stringify(rec));
   const list = S[rec.kind]; const i = list.findIndex((r) => r.id === rec.id);
   if (i >= 0) list[i] = rec; else list.push(rec);
-  list.sort((a, b) => new Date(b.date) - new Date(a.date));
+  list.sort(byNewest);
   if (store.mode === "db") {
     try { await store.col.doc(rec.id).set(clean); }
     catch (e) { toast("Couldn't save to your account: " + (e?.message || e?.code || "unknown error")); }
@@ -718,7 +746,7 @@ function sampleData() {
       if (t.metric === "degrees") { base.attempts = 1; base.value = Math.round(29 + 11 * prog + (i % 2)); base.value2 = Math.round(35 + 8 * prog + ((i + 1) % 2)); }
       return base;
     });
-    recs.push({ id: newId("session"), kind: "session", sample: true, date: days(ago), cat, durationMinutes: cat === "mobility" ? 15 + (i % 3) * 5 : cat === "strength" ? 45 + (i % 3) * 10 : 35 + (i % 4) * 10, ballsHit: cat === "range" ? 80 + (i % 3) * 20 : null, location: "Sample practice ground", rating: 2 + (i % 4 === 0 ? 2 : i % 3), notes: "", drills });
+    recs.push({ id: newId("session"), kind: "session", sample: true, date: days(ago), cat, ...(cat === "strength" ? { intensity: ["hard", "medium", "hard", "light"][i % 4] } : {}), durationMinutes: cat === "mobility" ? 15 + (i % 3) * 5 : cat === "strength" ? 45 + (i % 3) * 10 : 35 + (i % 4) * 10, ballsHit: cat === "range" ? 80 + (i % 3) * 20 : null, location: "Sample practice ground", rating: 2 + (i % 4 === 0 ? 2 : i % 3), notes: "", drills });
   }
   const { rounds } = parseRoundsCSV(SAMPLE_CSV);
   for (const r of rounds) {
@@ -775,7 +803,7 @@ function sessionSubtitle(s) {
 function sessionRow(s, showCat = true) {
   return `<button class="item" data-act="open-session" data-id="${esc(s.id)}">
     ${showCat ? `<span class="dot" style="background:${CATS[s.cat].color}"></span>` : ""}
-    <span class="grow"><span class="title">${esc(fmtDateTime(s.date))}${s.sample ? ` <span class="tag">Sample</span>` : ""}</span><span class="sub">${esc(CATS[s.cat].title)} · ${esc(sessionSubtitle(s))}</span></span>
+    <span class="grow"><span class="title">${esc(fmtDateTime(s.date))}${s.sample ? ` <span class="tag">Sample</span>` : ""}</span><span class="sub">${esc(CATS[s.cat].title)}${s.intensity ? " · " + intensityOf(s.intensity).title : ""} · ${esc(sessionSubtitle(s))}</span></span>
     <span class="right num muted">${s.durationMinutes || 0}m</span></button>`;
 }
 VIEWS_practice = function () {
@@ -821,6 +849,7 @@ function openLogger(cat, existing) {
         <label class="field"><span>Duration (minutes)</span><input type="number" min="0" inputmode="numeric" id="lg-dur" value="${draft.durationMinutes ?? ""}" placeholder="${existing ? "" : "Uses the timer"}"></label>
         ${draft.cat === "range" ? `<label class="field"><span>Balls hit</span><input type="number" min="0" inputmode="numeric" id="lg-balls" value="${draft.ballsHit ?? ""}" placeholder="Optional"></label>` : ""}
       </div>
+      ${draft.intensity ? `<p class="small muted" id="lg-int-tag">Intensity: <b>${intensityOf(draft.intensity).title}</b></p>` : `<p class="small muted" id="lg-int-tag" hidden></p>`}
       <div class="section"><div class="spread"><h3>Drills</h3>${draft.cat === "mobility" ? `<button class="btn sm" data-l="routine">Load my hip routine</button>` : ""}</div><div id="lg-drills" class="section"></div>
         <div id="lg-picker"></div>
       </div>
@@ -831,6 +860,7 @@ function openLogger(cat, existing) {
     const drawDrills = () => {
       $("#lg-drills", el).innerHTML = draft.drills.length ? draft.drills.map((d, i) => drillCard(d, i)).join("") : `<p class="muted small">Add drills from the library, or make your own. Each one is charted on the Progress tab.</p>`;
       $("#lg-picker", el).innerHTML = picking ? drillPicker(draft.cat) : `<button class="btn" data-l="pick">+ Add drill</button>`;
+      const tag = $("#lg-int-tag", el); if (tag && draft.intensity) { tag.hidden = false; tag.innerHTML = `Intensity: <b>${intensityOf(draft.intensity).title}</b>`; }
     };
     const drawStars = () => { $("#lg-stars", el).innerHTML = [1, 2, 3, 4, 5].map((i) => `<button data-l="star" data-i="${i}" aria-label="${i} star${i > 1 ? "s" : ""}">${i <= draft.rating ? "★" : "☆"}</button>`).join(""); };
     drawDrills(); drawStars();
@@ -856,7 +886,7 @@ function openLogger(cat, existing) {
         case "set": if (d.successes < d.attempts) d.successes++; else { d.attempts++; d.successes++; } break;
         case "set-undo": d.successes = Math.max(0, d.successes - 1); d.restEnd = 0; break;
         case "lift-set": if (d.successes < d.attempts) d.successes++; else { d.attempts++; d.successes++; } d.restEnd = d.rest > 0 && d.successes < d.attempts ? Date.now() + d.rest * 1000 : 0; break;
-        case "workout": { const w = WORKOUTS[+b.dataset.w]; const n = loadWorkout(w, draft.drills); picking = false; if (!n) { toast("That workout is already loaded."); return; } toast(`Loaded ${w.name}.`); break; }
+        case "workout": { const w = WORKOUTS[+b.dataset.w]; const level = savedIntensity; const n = loadWorkout(w, draft.drills, level); picking = false; if (!n) { toast("That workout is already loaded."); return; } draft.intensity = level; toast(`Loaded ${w.name} (${intensityOf(level).title}).`); break; }
         case "routine": { const n = loadRoutine(); if (!routineNames().length) { toast("Star drills in the Hip mobility library to build your routine."); return; } if (!n) { toast("Your routine is already in this session."); return; } break; }
         case "pick-coach-new": {
           const name = $("#cn-name", el).value.trim(), coach = $("#cn-coach", el).value.trim();
@@ -876,6 +906,11 @@ function openLogger(cat, existing) {
       drawDrills();
     });
     el.addEventListener("input", (e) => {
+      if (e.target.id === "lg-intensity") {
+        const lv = INTENSITIES[+e.target.value] || INTENSITIES[2]; setSavedIntensity(lv.key);
+        $("#lg-int-name", el).textContent = lv.title; $("#lg-int-about", el).textContent = lv.about; e.target.setAttribute("aria-valuetext", lv.title);
+        return;
+      }
       const f = e.target.dataset.f; if (!f) return;
       const d = draft.drills[+e.target.dataset.i];
       if (f === "value") d.value = Number(e.target.value) || 0;
@@ -939,6 +974,11 @@ function drillCard(d, i) {
   return `<div class="drill"><div class="spread"><b>${d.pair ? `<span class="tag">${esc(d.pair)}</span> ` : ""}${esc(d.name)}</b><span class="num muted">${esc(drillSummary(d))}</span></div>${controls}
     <div class="spread"><input class="inp small" data-f="notes" data-i="${i}" value="${esc(d.notes)}" placeholder="Drill note (optional)" style="flex:1;min-width:0"><button class="btn ghost sm danger" data-l="rm" data-i="${i}">Remove</button></div></div>`;
 }
+const intensitySlider = () => { const i = INTENSITIES.findIndex((x) => x.key === savedIntensity); return `<div class="intensity">
+    <label class="spread small" for="lg-intensity"><b>Intensity: <span id="lg-int-name">${intensityOf(savedIntensity).title}</span></b><span class="muted tiny" id="lg-int-about">${esc(intensityOf(savedIntensity).about)}</span></label>
+    <input type="range" id="lg-intensity" min="0" max="2" step="1" value="${i < 0 ? 2 : i}" aria-valuetext="${intensityOf(savedIntensity).title}" list="int-ticks">
+    <datalist id="int-ticks"><option value="0"></option><option value="1"></option><option value="2"></option></datalist>
+    <div class="spread tiny muted"><span>Light</span><span>Medium</span><span>Hard</span></div></div>`; };
 const workoutButtons = (cat) => WORKOUTS.map((w, k) => w.cat === cat ? `<button data-l="workout" data-w="${k}"><b>${esc(w.name)}</b><span class="small muted">${esc(w.src)} · ${w.items.length} exercises · ${esc(w.how)}</span></button>` : "").join("");
 function drillPicker(cat) {
   if (cat === "mobility") return mobilityPicker();
@@ -962,7 +1002,7 @@ const coachOptions = () => `<datalist id="coach-names">${[...new Set(PRIMARY_COA
 function strengthPicker() {
   const bySrc = new Map(); DRILLS.forEach((t, k) => { if (t.cat === "strength") { if (!bySrc.has(t.src)) bySrc.set(t.src, []); bySrc.get(t.src).push([t, k]); } });
   return `<div class="card"><div class="spread"><h3>Strength</h3><button class="btn ghost sm" data-l="pick-cancel">Close</button></div>
-    <div class="section" style="gap:6px"><b>Workouts</b><div class="pick">${workoutButtons("strength")}</div></div>
+    <div class="section" style="gap:6px"><b>Workouts</b>${intensitySlider()}<div class="pick">${workoutButtons("strength")}</div></div>
     ${[...bySrc.entries()].map(([src, list]) => `<div class="section" style="gap:6px"><b>${esc(src === "Exercise suggestion" ? "Other lifts" : src)}</b><div class="pick">${list.map(([t, k]) => `<button data-l="pick-one" data-t="${k}"><b>${esc(t.name)}</b><span class="small muted">${esc([t.reps && t.repsPerSet ? `${t.reps}×${t.repsPerSet}` : "", t.dose].filter(Boolean).join(" · ") || t.how)}</span></button>`).join("")}</div></div>`).join("")}
     <h3>Custom lift</h3>
     <div class="form"><label class="field full"><span>Name</span><input id="cu-name" placeholder="e.g. Trap bar deadlift"></label>
@@ -974,7 +1014,7 @@ function mobilityPicker() {
   const general = DRILLS.map((t, k) => [t, k]).filter(([t]) => t.cat === "mobility");
   return `<div class="card"><div class="spread"><h3>Hip mobility drills</h3><button class="btn ghost sm" data-l="pick-cancel">Close</button></div>
     ${coachGroups().map(([coach, list]) => { const vids = coachVideos(coach); return `<div class="section" style="gap:6px"><b>${esc(coach)}</b>${list.length || vids.length ? `<div class="pick">${list.map((r) => `<button data-l="pick-coach" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><span class="small muted">${esc([r.sets ? r.sets + " sets" : "", r.dose].filter(Boolean).join(" · ") || "Coach drill")}</span></button>`).join("")}${vids.map((t) => `<button data-l="pick-video" data-name="${esc(t.name)}"><b>${esc(t.name)}</b><span class="small muted">Video from his channel · as shown in the video</span></button>`).join("")}</div>` : `<p class="small muted">No drills from ${esc(coach)} yet. Add one below.</p>`}</div>`; }).join("")}
-    <div class="section" style="gap:6px"><b>Workouts</b><div class="pick">${workoutButtons("mobility")}</div></div>
+    <div class="section" style="gap:6px"><b>Workouts</b>${intensitySlider()}<div class="pick">${workoutButtons("mobility")}</div></div>
     ${[ATG_SRC, GENERAL_SRC].map((src) => `<div class="section" style="gap:6px"><b>${esc(src)}</b><div class="pick">${general.filter(([t]) => t.src === src).map(([t, k]) => `<button data-l="pick-one" data-t="${k}"><b>${esc(t.name)}</b><span class="small muted">${esc(t.dose)} · ${esc(t.how)}</span></button>`).join("")}</div></div>`).join("")}
     <h3>Add a drill from a coach</h3>
     <div class="form"><label class="field"><span>Drill name</span><input id="cn-name" placeholder="As the coach names it"></label>
@@ -1073,6 +1113,7 @@ function openSession(id) {
       <div class="tiles">
         <div class="tile"><span class="k">Date</span><span class="v" style="font-size:20px">${esc(fmtDateTime(s.date))}</span></div>
         <div class="tile"><span class="k">Duration</span><span class="v num">${s.durationMinutes || 0}m</span></div>
+        ${s.intensity ? `<div class="tile"><span class="k">Intensity</span><span class="v">${intensityOf(s.intensity).title}</span></div>` : ""}
         ${s.ballsHit ? `<div class="tile"><span class="k">Balls hit</span><span class="v num">${s.ballsHit}</span></div>` : ""}
         <div class="tile"><span class="k">Rating</span><span class="v" style="color:var(--star)">${"★".repeat(s.rating || 0)}${"☆".repeat(5 - (s.rating || 0))}</span></div>
       </div>

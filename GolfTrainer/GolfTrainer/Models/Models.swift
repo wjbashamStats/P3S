@@ -12,6 +12,8 @@ final class PracticeSession {
     var notes: String = ""
     /// 1–5: how well the session went, in your own judgment.
     var rating: Int = 3
+    /// Light / Medium / Hard, when the session was loaded from a workout.
+    var intensityRaw: String = ""
 
     @Relationship(deleteRule: .cascade, inverse: \DrillResult.session)
     var drills: [DrillResult] = []
@@ -27,6 +29,11 @@ final class PracticeSession {
     var category: PracticeCategory {
         get { PracticeCategory(rawValue: categoryRaw) ?? .range }
         set { categoryRaw = newValue.rawValue }
+    }
+
+    var intensity: WorkoutIntensity? {
+        get { WorkoutIntensity(rawValue: intensityRaw) }
+        set { intensityRaw = newValue?.rawValue ?? "" }
     }
 
     var sortedDrills: [DrillResult] {

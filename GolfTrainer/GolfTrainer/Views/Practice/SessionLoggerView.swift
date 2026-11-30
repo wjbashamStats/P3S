@@ -54,9 +54,11 @@ struct DraftDrill: Identifiable, Equatable {
         restEnd = restSeconds > 0 && successes < attempts ? now.addingTimeInterval(TimeInterval(restSeconds)) : nil
     }
 
-    /// Applies a workout item's overrides (sets, reps, tempo, rest, pair label).
-    mutating func apply(_ item: Workout.Item) {
-        if let sets = item.sets { attempts = metric == .makes ? 0 : sets; targetAttempts = sets }
+    /// Applies a workout item's overrides (sets, reps, tempo, rest, pair label), with sets scaled to the intensity.
+    mutating func apply(_ item: Workout.Item, intensity: WorkoutIntensity = .hard) {
+        let sets = intensity.scaledSets(item.sets ?? targetAttempts)
+        if metric != .makes && metric != .degrees { attempts = sets }
+        targetAttempts = sets
         if let reps = item.repsPerSet { value2 = Double(reps) }
         if let tempo = item.tempo { self.tempo = tempo }
         if let rest = item.rest { restSeconds = rest }
@@ -64,12 +66,20 @@ struct DraftDrill: Identifiable, Equatable {
     }
 
     /// Prefills weight from the last logged result for this lift.
-    mutating func prefill(from last: DrillResult?, unit: String) {
+    mutating func prefill(from last: DrillResult?, unit: String, intensity: WorkoutIntensity = .hard) {
         guard metric == .lift, let last else { return }
-        let done = last.attempts > 0 && last.successes >= last.attempts
-        value = LiftProgression.suggestedWeight(lastWeight: last.value, completedAllSets: done, unit: unit)
-        hint = LiftProgression.hint(lastWeight: last.value, lastSuccesses: last.successes,
-                                    lastAttempts: last.attempts, lastReps: last.value2, unit: unit)
+        prefill(lastWeight: last.value, lastSuccesses: last.successes, lastAttempts: last.attempts,
+                lastReps: last.value2, unit: unit, intensity: intensity)
+    }
+
+    mutating func prefill(lastWeight: Double, lastSuccesses: Int, lastAttempts: Int, lastReps: Double,
+                          unit: String, intensity: WorkoutIntensity) {
+        let done = lastAttempts > 0 && lastSuccesses >= lastAttempts
+        value = intensity.weight(lastWeight: lastWeight, completedAllSets: done, unit: unit)
+        let reps = lastReps > 0 ? "\(Int(lastReps))" : "?"
+        let load = lastWeight > 0 ? "\(lastWeight.formatted(.number.precision(.fractionLength(0...1)))) \(unit)" : "bodyweight"
+        hint = "Last time: \(lastSuccesses)/\(lastAttempts) × \(reps) @ \(load)."
+            + intensity.reason(lastWeight: lastWeight, completedAllSets: done, unit: unit)
     }
 
     init(template: DrillTemplate) {
@@ -122,6 +132,7 @@ struct SessionLoggerView: View {
     @State private var drills: [DraftDrill]
     @State private var showingPicker = false
     @State private var routineLoaded = false
+    @State private var intensity: WorkoutIntensity?
     @Query private var coachDrills: [CoachDrill]
     @Query(sort: \PracticeSession.date, order: .reverse) private var pastSessions: [PracticeSession]
     @AppStorage(WeightUnit.key) private var unit = "lb"
@@ -149,6 +160,7 @@ struct SessionLoggerView: View {
         _location = State(initialValue: session.location)
         _notes = State(initialValue: session.notes)
         _rating = State(initialValue: session.rating)
+        _intensity = State(initialValue: session.intensity)
         _drills = State(initialValue: session.sortedDrills.map(DraftDrill.init(result:)))
     }
 
@@ -204,7 +216,11 @@ struct SessionLoggerView: View {
                         }
                     }
                 } header: {
-                    Text("Drills")
+                    if let intensity {
+                        Text("Drills · \(intensity.title)")
+                    } else {
+                        Text("Drills")
+                    }
                 } footer: {
                     if drills.isEmpty {
                         Text("Add drills from the library, or create your own. Each one is tracked over time on the Progress tab.")
@@ -230,10 +246,11 @@ struct SessionLoggerView: View {
             .sheet(isPresented: $showingPicker) {
                 DrillPickerView(category: category) { template in
                     drills.append(draft(for: template, item: nil))
-                } onPickWorkout: { workout in
+                } onPickWorkout: { workout, level in
+                    intensity = level
                     for item in workout.items where !drills.contains(where: { $0.name == item.drill }) {
                         if let template = DrillLibrary.template(named: item.drill) {
-                            drills.append(draft(for: template, item: item))
+                            drills.append(draft(for: template, item: item, intensity: level))
                         }
                     }
                 }
@@ -251,14 +268,15 @@ struct SessionLoggerView: View {
 
     @State private var routineMessage: String?
 
-    private func draft(for template: DrillTemplate, item: Workout.Item?) -> DraftDrill {
+    private func draft(for template: DrillTemplate, item: Workout.Item?,
+                       intensity level: WorkoutIntensity = .hard) -> DraftDrill {
         var d = DraftDrill(template: template)
-        if let item { d.apply(item) }
+        if let item { d.apply(item, intensity: level) }
         let last = pastSessions
             .filter { $0.persistentModelID != existing?.persistentModelID }
             .lazy.compactMap { $0.drills.first { $0.drillName == template.name && $0.metric == .lift } }
             .first
-        d.prefill(from: last, unit: unit)
+        d.prefill(from: last, unit: unit, intensity: level)
         return d
     }
 
@@ -293,6 +311,7 @@ struct SessionLoggerView: View {
         session.location = location.trimmingCharacters(in: .whitespaces)
         session.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         session.rating = rating
+        if let intensity { session.intensity = intensity }
 
         for old in session.drills { context.delete(old) }
         session.drills = []
@@ -516,7 +535,32 @@ struct DrillEntryView: View {
 struct DrillPickerView: View {
     let category: PracticeCategory
     let onPick: (DrillTemplate) -> Void
-    var onPickWorkout: (Workout) -> Void = { _ in }
+    var onPickWorkout: (Workout, WorkoutIntensity) -> Void = { _, _ in }
+    @AppStorage(WorkoutIntensity.key) private var intensityRaw = WorkoutIntensity.hard.rawValue
+
+    private var intensity: WorkoutIntensity { WorkoutIntensity(rawValue: intensityRaw) ?? .hard }
+
+    /// Light / Medium / Hard as a three-stop slider.
+    private var intensitySlider: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Intensity: \(intensity.title)").font(.subheadline.bold())
+            Slider(value: Binding(
+                get: { Double(WorkoutIntensity.allCases.firstIndex(of: intensity) ?? 2) },
+                set: { intensityRaw = WorkoutIntensity.allCases[Int($0.rounded())].rawValue }
+            ), in: 0...2, step: 1)
+            .accessibilityValue(intensity.title)
+            HStack {
+                ForEach(WorkoutIntensity.allCases) { level in
+                    Text(level.title)
+                    if level != .hard { Spacer() }
+                }
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+            Text(intensity.about).font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 4)
+    }
     @Environment(\.dismiss) private var dismiss
     @State private var customName = ""
     @State private var customMetric: DrillMetric = .makes
@@ -534,9 +578,10 @@ struct DrillPickerView: View {
             List {
                 if !Workout.workouts(for: category).isEmpty {
                     Section("Workouts") {
+                        intensitySlider
                         ForEach(Workout.workouts(for: category)) { workout in
                             Button {
-                                onPickWorkout(workout)
+                                onPickWorkout(workout, intensity)
                                 dismiss()
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {

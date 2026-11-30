@@ -362,3 +362,29 @@ final class StrengthTests: XCTestCase {
         XCTAssertTrue(DrillLibrary.atgMobility.allSatisfy { $0.source == StrengthSources.atg && $0.category == .mobility })
     }
 }
+
+final class IntensityTests: XCTestCase {
+    func testScaledSetsAndWeights() {
+        XCTAssertEqual(WorkoutIntensity.light.scaledSets(10), 5)
+        XCTAssertEqual(WorkoutIntensity.medium.scaledSets(10), 8)
+        XCTAssertEqual(WorkoutIntensity.hard.scaledSets(10), 10)
+        XCTAssertEqual(WorkoutIntensity.light.scaledSets(1), 1, "Never fewer than one set")
+        XCTAssertEqual(WorkoutIntensity.hard.weight(lastWeight: 135, completedAllSets: true, unit: "lb"), 140)
+        XCTAssertEqual(WorkoutIntensity.medium.weight(lastWeight: 135, completedAllSets: true, unit: "lb"), 135)
+        XCTAssertEqual(WorkoutIntensity.light.weight(lastWeight: 135, completedAllSets: true, unit: "lb"), 120)
+        XCTAssertEqual(WorkoutIntensity.light.weight(lastWeight: 60, completedAllSets: false, unit: "kg"), 55)
+        XCTAssertEqual(WorkoutIntensity.hard.weight(lastWeight: 0, completedAllSets: true, unit: "lb"), 0)
+    }
+
+    func testWorkoutLoadAtLightIntensity() {
+        let upper = Workout.all.first { $0.name.contains("Upper") }!
+        var d = DraftDrill(template: DrillLibrary.template(named: upper.items[0].drill)!)
+        d.apply(upper.items[0], intensity: .light)
+        XCTAssertEqual(d.attempts, 5)
+        XCTAssertEqual(d.value2, 10, "Reps stay as written")
+        XCTAssertEqual(d.restSeconds, 90, "Rest stays as written")
+        d.prefill(lastWeight: 40, lastSuccesses: 10, lastAttempts: 10, lastReps: 10, unit: "lb", intensity: .light)
+        XCTAssertEqual(d.value, 35)
+        XCTAssertTrue(d.hint.contains("Light"))
+    }
+}

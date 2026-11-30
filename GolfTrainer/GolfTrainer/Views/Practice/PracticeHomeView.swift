@@ -138,8 +138,9 @@ struct SessionRow: View {
 
     private var subtitle: String {
         let names = session.sortedDrills.map(\.drillName)
-        if names.isEmpty { return session.notes.isEmpty ? "No drills logged" : session.notes }
-        return names.joined(separator: " · ")
+        let prefix = session.intensity.map { "\($0.title) · " } ?? ""
+        if names.isEmpty { return prefix + (session.notes.isEmpty ? "No drills logged" : session.notes) }
+        return prefix + names.joined(separator: " · ")
     }
 }
 
@@ -154,6 +155,9 @@ struct SessionDetailView: View {
         List {
             Section {
                 LabeledContent("Type", value: session.category.title)
+                if let intensity = session.intensity {
+                    LabeledContent("Intensity", value: intensity.title)
+                }
                 LabeledContent("Date", value: session.date.formatted(date: .long, time: .shortened))
                 LabeledContent("Duration", value: "\(session.durationMinutes) min")
                 if let balls = session.ballsHit { LabeledContent("Balls hit", value: "\(balls)") }
