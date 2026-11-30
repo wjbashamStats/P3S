@@ -302,3 +302,18 @@ final class MobilityTests: XCTestCase {
         XCTAssertEqual(HipStats.trend([HipCheck(date: .now, lead: 40, trail: 40)]), .insufficientData)
     }
 }
+
+final class CoachVideoTests: XCTestCase {
+    func testNikNealVideos() {
+        let videos = CoachVideos.videos(for: "Dr. Nik Neal")
+        XCTAssertEqual(videos.count, 8)
+        for v in videos {
+            XCTAssertEqual(v.source, "Dr. Nik Neal")
+            XCTAssertEqual(v.category, .mobility)
+            XCTAssertTrue(v.link.hasPrefix("https://www.youtube.com/watch?v="))
+        }
+        XCTAssertTrue(CoachVideos.videos(for: "The Golf Doc").isEmpty)
+        XCTAssertEqual(DrillLibrary.template(named: "Golfers: Do This For Your Hips")?.source, "Dr. Nik Neal")
+        XCTAssertNotNil(PrimaryCoaches.coach(named: "Dr. Nik Neal")?.guide)
+    }
+}

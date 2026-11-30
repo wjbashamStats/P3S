@@ -15,16 +15,43 @@ enum PrimaryCoaches {
         let name: String
         let note: String
         let link: URL?
+        var guide: URL? = nil
     }
 
     static let all: [Coach] = [
         Coach(name: "The Golf Doc", note: "", link: nil),
         Coach(name: "Dr. Nik Neal", note: "Golf Strong Hit Bombs",
-              link: URL(string: "https://www.youtube.com/@GolfStrongHitBombsOfficial")),
+              link: URL(string: "https://www.youtube.com/@GolfStrongHitBombsOfficial"),
+              guide: URL(string: "https://golfstronghitbombsapp.com/free-guide-")),
         Coach(name: "Dr. Steven Sayhoun", note: "", link: nil),
     ]
 
     static func coach(named name: String) -> Coach? { all.first { $0.name == name } }
+}
+
+/// Hip mobility videos from a coach's channel, with their real titles. The exercises, sets and
+/// reps are in the videos; the user saves each one under its exercise name (as a `CoachDrill`).
+enum CoachVideos {
+    static let nikNeal: [DrillTemplate] = [
+        ("oUquFlLAah4", "This CHANGED my hip mobility", "0:52"),
+        ("hyK1Qmhx_iY", "Golf Physio Shares How To Save Your Hips", "0:49"),
+        ("6iDDNcfsoMA", "Golfers: Do This For Your Hips", "0:27"),
+        ("ko8urHCCCzc", "LOAD Your Hip, Don't Sway", "0:19"),
+        ("fQ1ih4IxTfg", "Do this to UNLOCK your backswing", "0:56"),
+        ("A1gUj7Ar1X8", "This Stretch Feels AMAZING After Golf", "0:26"),
+        ("um33DPpfKEw", "Finally a quick and easy golf warm up", "0:22"),
+        ("oAOoAPdq3LI", "You'll LOVE this exercise (mobility)", "0:10"),
+    ].map { v in
+        DrillTemplate(v.1, .mobility, .sets, attempts: 1,
+                      "Video from Dr. Nik Neal's channel (\(v.2)). Watch it for the exercise, sets and reps, then tap Save to My Drills to name it and set your sets.",
+                      dose: "As shown in the video", source: "Dr. Nik Neal",
+                      link: "https://www.youtube.com/watch?v=\(v.0)")
+    }
+
+    static let byCoach: [String: [DrillTemplate]] = ["Dr. Nik Neal": nikNeal]
+
+    static func videos(for coach: String) -> [DrillTemplate] { byCoach[coach] ?? [] }
+    static var all: [DrillTemplate] { byCoach.values.flatMap { $0 } }
 }
 
 /// A mobility drill the user saved from a coach's video or program.

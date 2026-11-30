@@ -433,7 +433,15 @@ struct DrillPickerView: View {
     private var mobilitySections: some View {
         ForEach(CoachGroups.grouped(coachDrills), id: \.coach) { group in
             Section(group.coach) {
-                if group.drills.isEmpty {
+                ForEach(CoachVideos.videos(for: group.coach)) { video in
+                    Button { pick(video) } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(video.name).font(.headline).foregroundStyle(.primary)
+                            Text("Video from his channel · as shown in the video").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if group.drills.isEmpty && CoachVideos.videos(for: group.coach).isEmpty {
                     Text("No drills from \(group.coach) yet. Add one below or in the Hip Mobility Library.")
                         .font(.caption)
                         .foregroundStyle(.secondary)

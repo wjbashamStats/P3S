@@ -318,7 +318,7 @@ const DRILLS = [
 // user from the coaches' own videos and programs (stored as "mobdrill" records), never invented here.
 const PRIMARY_COACHES = [
   { name: "The Golf Doc", note: "" },
-  { name: "Dr. Nik Neal", note: "Golf Strong Hit Bombs", link: "https://www.youtube.com/@GolfStrongHitBombsOfficial" },
+  { name: "Dr. Nik Neal", note: "Golf Strong Hit Bombs", link: "https://www.youtube.com/@GolfStrongHitBombsOfficial", guide: "https://golfstronghitbombsapp.com/free-guide-" },
   { name: "Dr. Steven Sayhoun", note: "" },
 ];
 const GENERAL_SRC = "General golf hip mobility";
@@ -334,9 +334,25 @@ DRILLS.push(...[
   ["World's Greatest Stretch", "sets", 2, null, "5 per side", "From a long lunge, put the same-side hand down inside the front foot, then rotate and reach the other arm to the ceiling. Return and step through."],
   ["Figure-4 Glute Stretch", "sets", 2, null, "30 s per side", "Lie on your back, cross one ankle over the other knee and pull the bottom leg toward your chest until you feel it in the crossed-leg glute."],
 ].map(([name, metric, reps, goal, dose, how]) => ({ name, cat: "mobility", metric, reps, goal, dose, how, src: GENERAL_SRC })));
+// Hip mobility videos from Dr. Nik Neal's YouTube channel (Golf Strong Hit Bombs), with their real
+// titles. The exercises, sets and reps are in the videos; the user saves each one under its exercise name.
+const COACH_VIDEOS = {
+  "Dr. Nik Neal": [
+    ["oUquFlLAah4", "This CHANGED my hip mobility", "0:52"],
+    ["hyK1Qmhx_iY", "Golf Physio Shares How To Save Your Hips", "0:49"],
+    ["6iDDNcfsoMA", "Golfers: Do This For Your Hips", "0:27"],
+    ["ko8urHCCCzc", "LOAD Your Hip, Don't Sway", "0:19"],
+    ["fQ1ih4IxTfg", "Do this to UNLOCK your backswing", "0:56"],
+    ["A1gUj7Ar1X8", "This Stretch Feels AMAZING After Golf", "0:26"],
+    ["um33DPpfKEw", "Finally a quick and easy golf warm up", "0:22"],
+    ["oAOoAPdq3LI", "You'll LOVE this exercise (mobility)", "0:10"],
+  ].map(([id, title, len]) => ({ name: title, cat: "mobility", metric: "sets", reps: 1, goal: null, dose: "As shown in the video", how: `Video from Dr. Nik Neal's channel (${len}). Watch it for the exercise, sets and reps, then tap Save to my drills to name it and set your sets.`, src: "Dr. Nik Neal", link: "https://www.youtube.com/watch?v=" + id, video: true })),
+};
+const coachVideos = (coach) => COACH_VIDEOS[coach] || [];
+const allCoachVideos = () => Object.values(COACH_VIDEOS).flat();
 const coachDrills = () => S.mobdrill || [];
 const coachTemplate = (r) => ({ name: r.name, cat: "mobility", metric: "sets", reps: r.sets || 3, goal: null, dose: r.dose || "", how: r.how || "", src: r.coach || "Coach", link: r.link || "", id: r.id });
-const drillTemplate = (name) => DRILLS.find((d) => d.name === name) || (() => { const r = coachDrills().find((c) => c.name === name); return r ? coachTemplate(r) : null; })();
+const drillTemplate = (name) => DRILLS.find((d) => d.name === name) || allCoachVideos().find((d) => d.name === name) || (() => { const r = coachDrills().find((c) => c.name === name); return r ? coachTemplate(r) : null; })();
 const routineNames = () => (S.setting || []).find((x) => x.id === "setting-routine")?.names || [];
 async function setRoutine(names) { await saveRec({ id: "setting-routine", kind: "setting", date: "2000-01-01T00:00:00.000Z", names }); }
 const newDrillFrom = (t) => ({ name: t.name, metric: t.metric, attempts: t.metric === "makes" ? 0 : t.metric === "degrees" ? 1 : t.reps, successes: 0, value: 0, value2: 0, dose: t.dose || "", notes: "", reps: t.reps, hist: [] });
@@ -743,6 +759,7 @@ function openLogger(cat, existing) {
         case "pick": picking = true; break;
         case "pick-cancel": picking = false; break;
         case "pick-one": { draft.drills.push(newDrillFrom(DRILLS[+b.dataset.t])); picking = false; break; }
+        case "pick-video": { const t = allCoachVideos().find((v) => v.name === b.dataset.name); if (t) draft.drills.push(newDrillFrom(t)); picking = false; break; }
         case "pick-coach": { const r = coachDrills().find((c) => c.id === b.dataset.id); if (r) draft.drills.push(newDrillFrom(coachTemplate(r))); picking = false; break; }
         case "set": if (d.successes < d.attempts) d.successes++; else { d.attempts++; d.successes++; } break;
         case "set-undo": d.successes = Math.max(0, d.successes - 1); break;
@@ -835,7 +852,7 @@ const coachOptions = () => `<datalist id="coach-names">${[...new Set(PRIMARY_COA
 function mobilityPicker() {
   const general = DRILLS.map((t, k) => [t, k]).filter(([t]) => t.cat === "mobility");
   return `<div class="card"><div class="spread"><h3>Hip mobility drills</h3><button class="btn ghost sm" data-l="pick-cancel">Close</button></div>
-    ${coachGroups().map(([coach, list]) => `<div class="section" style="gap:6px"><b>${esc(coach)}</b>${list.length ? `<div class="pick">${list.map((r) => `<button data-l="pick-coach" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><span class="small muted">${esc([r.sets ? r.sets + " sets" : "", r.dose].filter(Boolean).join(" · ") || "Coach drill")}</span></button>`).join("")}</div>` : `<p class="small muted">No drills from ${esc(coach)} yet. Add one below.</p>`}</div>`).join("")}
+    ${coachGroups().map(([coach, list]) => { const vids = coachVideos(coach); return `<div class="section" style="gap:6px"><b>${esc(coach)}</b>${list.length || vids.length ? `<div class="pick">${list.map((r) => `<button data-l="pick-coach" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><span class="small muted">${esc([r.sets ? r.sets + " sets" : "", r.dose].filter(Boolean).join(" · ") || "Coach drill")}</span></button>`).join("")}${vids.map((t) => `<button data-l="pick-video" data-name="${esc(t.name)}"><b>${esc(t.name)}</b><span class="small muted">Video from his channel · as shown in the video</span></button>`).join("")}</div>` : `<p class="small muted">No drills from ${esc(coach)} yet. Add one below.</p>`}</div>`; }).join("")}
     <div class="section" style="gap:6px"><b>${GENERAL_SRC}</b><div class="pick">${general.map(([t, k]) => `<button data-l="pick-one" data-t="${k}"><b>${esc(t.name)}</b><span class="small muted">${esc(t.dose)} · ${esc(t.how)}</span></button>`).join("")}</div></div>
     <h3>Add a drill from a coach</h3>
     <div class="form"><label class="field"><span>Drill name</span><input id="cn-name" placeholder="As the coach names it"></label>
@@ -857,8 +874,9 @@ function openMobilityLibrary() {
     el.innerHTML = sheetFrame("Hip mobility library", "", `
       <p class="small">Your primary sources are <b>${PRIMARY_COACHES.map((c) => esc(c.name)).join("</b>, <b>")}</b>. Add their drills from their videos or programs: the name they use, sets and reps, the cues, and a link to the video. Star drills to build your hip routine, which loads automatically when you start a Mobility session.</p>
       <p class="notice">${routine.size ? `Your routine: ${[...routine].map(esc).join(" · ")}` : "No routine yet. Tap ☆ on any drill to add it."}</p>
-      ${coachGroups().map(([coach, list]) => { const m = coachMeta(coach); return `<div class="section"><div class="spread"><div><h3>${esc(coach)}${m ? " · primary" : ""}</h3>${m?.note || m?.link ? `<span class="small muted">${esc(m.note || "")}${m.link ? ` <a href="${esc(m.link)}" target="_blank" rel="noopener">Channel ↗</a>` : ""}</span>` : ""}</div><button class="btn sm" data-m="add" data-coach="${esc(coach)}">Add drill</button></div>
-        ${list.length ? `<div class="list">${list.map((r) => row(coachTemplate(r), ` <button class="btn ghost sm" data-m="edit" data-id="${esc(r.id)}">Edit</button>`)).join("")}</div>` : `<p class="small muted">No drills from ${esc(coach)} yet.</p>`}</div>`; }).join("")}
+      ${coachGroups().map(([coach, list]) => { const m = coachMeta(coach); return `<div class="section"><div class="spread"><div><h3>${esc(coach)}${m ? " · primary" : ""}</h3>${m?.note || m?.link ? `<span class="small muted">${esc(m.note || "")}${m.link ? ` <a href="${esc(m.link)}" target="_blank" rel="noopener">Channel ↗</a>` : ""}${m.guide ? ` · <a href="${esc(m.guide)}" target="_blank" rel="noopener">Free hip mobility guide ↗</a>` : ""}</span>` : ""}</div><button class="btn sm" data-m="add" data-coach="${esc(coach)}">Add drill</button></div>
+        ${list.length ? `<div class="list">${list.map((r) => row(coachTemplate(r), ` <button class="btn ghost sm" data-m="edit" data-id="${esc(r.id)}">Edit</button>`)).join("")}</div>` : `<p class="small muted">${coachVideos(coach).length ? "No saved drills yet. Watch a video below, then save its exercise to your drills." : `No drills from ${esc(coach)} yet.`}</p>`}
+        ${coachVideos(coach).length ? `<p class="small muted">Hip mobility videos from his channel</p><div class="list">${coachVideos(coach).map((t) => row(t, ` <button class="btn ghost sm" data-m="save-video" data-name="${esc(t.name)}">Save to my drills</button>`)).join("")}</div>` : ""}</div>`; }).join("")}
       <div class="section"><div class="spread"><h3>Another coach</h3><button class="btn sm" data-m="add" data-coach="">Add drill</button></div></div>
       <div class="section"><h3>${GENERAL_SRC}</h3><p class="small muted">Standard golf hip mobility exercises to start with. These are not from your primary coaches.</p><div class="list">${DRILLS.filter((d) => d.cat === "mobility").map((t) => row(t)).join("")}</div></div>
       <p class="tiny muted">Move within a pain-free range. If a drill causes pain, stop and check with a physical therapist.</p>`);
@@ -867,14 +885,16 @@ function openMobilityLibrary() {
       if (b.dataset.m === "star") { const name = b.dataset.name; const names = routineNames().filter((n) => n !== name); if (!routine.has(name)) names.push(name); await setRoutine(names); closeSheet(); openMobilityLibrary(); }
       if (b.dataset.m === "add") openCoachDrill(null, b.dataset.coach);
       if (b.dataset.m === "edit") openCoachDrill(b.dataset.id);
+      if (b.dataset.m === "save-video") { const t = allCoachVideos().find((v) => v.name === b.dataset.name); if (t) openCoachDrill(null, t.src, { name: "", link: t.link, how: "", from: t.name }); }
     });
   });
 }
-function openCoachDrill(id, coach = "") {
+function openCoachDrill(id, coach = "", prefill = null) {
   const ex = id ? coachDrills().find((r) => r.id === id) : null;
-  const r = ex ? { ...ex } : { id: newId("mobdrill"), kind: "mobdrill", date: new Date().toISOString(), name: "", coach, link: "", sets: 3, dose: "", how: "" };
+  const r = ex ? { ...ex } : { id: newId("mobdrill"), kind: "mobdrill", date: new Date().toISOString(), name: "", coach, link: prefill?.link || "", sets: 3, dose: "", how: "" };
   openSheet((el) => {
     el.innerHTML = sheetFrame(ex ? "Edit drill" : "Add coach drill", `<button class="btn primary sm" data-k="save">Save</button>`, `
+      ${prefill?.from ? `<p class="notice">From the video “${esc(prefill.from)}”. <a href="${esc(prefill.link)}" target="_blank" rel="noopener">Watch it ↗</a>, then enter the exercise as he names it, with his sets and reps.</p>` : ""}
       <div class="form">
         <label class="field full"><span>Drill name</span><input id="cd-name" value="${esc(r.name)}" placeholder="As the coach names it"></label>
         <label class="field"><span>Coach</span><input id="cd-coach" list="coach-names" value="${esc(r.coach)}">${coachOptions()}</label>

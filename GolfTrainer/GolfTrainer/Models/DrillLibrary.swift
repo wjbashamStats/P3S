@@ -40,7 +40,7 @@ enum DrillLibrary {
     }
 
     static func template(named name: String) -> DrillTemplate? {
-        all.first { $0.name == name }
+        all.first { $0.name == name } ?? CoachVideos.all.first { $0.name == name }
     }
 
     static let range: [DrillTemplate] = [

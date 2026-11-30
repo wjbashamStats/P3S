@@ -32,6 +32,7 @@ struct MobilityLibraryView: View {
                             .onTapGesture { editing = .existing(drill) }
                     }
                     .onDelete { offsets in
+                        // Saved coach drills only; channel videos below are built in.
                         for i in offsets {
                             let drill = group.drills[i]
                             routine = routine.filter { $0 != drill.name }
@@ -44,6 +45,21 @@ struct MobilityLibraryView: View {
                     } label: {
                         Label("Add Drill from \(group.coach)", systemImage: "plus")
                     }
+                    let videos = CoachVideos.videos(for: group.coach)
+                    if !videos.isEmpty {
+                        Text("Hip mobility videos from his channel. Watch one, then save its exercise to your drills.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        ForEach(videos) { video in
+                            VStack(alignment: .leading, spacing: 6) {
+                                row(name: video.name, detail: video.dose, cues: "",
+                                    link: URL(string: video.link))
+                                Button("Save to My Drills") { editing = .fromVideo(video) }
+                                    .font(.caption)
+                                    .buttonStyle(.borderless)
+                            }
+                        }
+                    }
                 } header: {
                     Text(group.isPrimary ? "\(group.coach) · primary" : group.coach)
                 } footer: {
@@ -51,6 +67,7 @@ struct MobilityLibraryView: View {
                         HStack {
                             if !coach.note.isEmpty { Text(coach.note) }
                             if let link = coach.link { Link("Channel", destination: link) }
+                            if let guide = coach.guide { Link("Free hip mobility guide", destination: guide) }
                         }
                     }
                 }
@@ -130,10 +147,13 @@ struct CoachDrillEditor: View {
     enum Target: Identifiable {
         case new(coach: String)
         case existing(CoachDrill)
+        /// Saving an exercise from one of a coach's channel videos.
+        case fromVideo(DrillTemplate)
 
         var id: String {
             switch self {
             case .new(let coach): return "new-\(coach)"
+            case .fromVideo(let video): return "video-\(video.name)"
             case .existing(let drill): return "\(drill.persistentModelID.hashValue)"
             }
         }
@@ -155,6 +175,13 @@ struct CoachDrillEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                if case .fromVideo(let video) = target, let url = URL(string: video.link) {
+                    Section {
+                        Text("From the video “\(video.name)”. Watch it, then enter the exercise as he names it, with his sets and reps.")
+                            .font(.subheadline)
+                        Link("Watch the Video", destination: url)
+                    }
+                }
                 Section {
                     TextField("Drill name, as the coach names it", text: $name)
                     CoachField(coach: $coach)
@@ -186,14 +213,17 @@ struct CoachDrillEditor: View {
     }
 
     private var isNew: Bool {
-        if case .new = target { return true }
-        return false
+        if case .existing = target { return false }
+        return true
     }
 
     private func load() {
         switch target {
         case .new(let c):
             coach = c
+        case .fromVideo(let video):
+            coach = video.source
+            link = video.link
         case .existing(let d):
             name = d.name; coach = d.coach; sets = d.sets; dose = d.dose; cues = d.cues; link = d.link
         }
@@ -204,7 +234,7 @@ struct CoachDrillEditor: View {
         let drill: CoachDrill
         var oldName: String?
         switch target {
-        case .new:
+        case .new, .fromVideo:
             drill = CoachDrill(name: trimmedName, coach: coach)
             context.insert(drill)
         case .existing(let d):
