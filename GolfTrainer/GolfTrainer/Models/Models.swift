@@ -40,14 +40,20 @@ final class DrillResult {
     var metricRaw: String = DrillMetric.makes.rawValue
     var attempts: Int = 0
     var successes: Int = 0
-    /// Used for points / strokes / proximity drills.
+    /// Used for points / strokes / proximity drills, and the lead hip for hip checks.
     var value: Double = 0
+    /// The trail hip for hip rotation checks.
+    var value2: Double = 0
+    /// Reps or time per set for mobility drills, e.g. "8 per side".
+    var dose: String = ""
     var notes: String = ""
     var order: Int = 0
     var session: PracticeSession?
 
     init(drillName: String, metric: DrillMetric, attempts: Int, successes: Int,
-         value: Double, notes: String = "", order: Int = 0) {
+         value: Double, notes: String = "", order: Int = 0, value2: Double = 0, dose: String = "") {
+        self.value2 = value2
+        self.dose = dose
         self.drillName = drillName
         self.metricRaw = metric.rawValue
         self.attempts = attempts
@@ -64,11 +70,12 @@ final class DrillResult {
 
     /// The number that gets charted: make % for `makes`, otherwise `value`.
     var chartValue: Double? {
-        DrillScoring.chartValue(metric: metric, attempts: attempts, successes: successes, value: value)
+        DrillScoring.chartValue(metric: metric, attempts: attempts, successes: successes, value: value, value2: value2)
     }
 
     var summary: String {
-        DrillScoring.summary(metric: metric, attempts: attempts, successes: successes, value: value)
+        DrillScoring.summary(metric: metric, attempts: attempts, successes: successes, value: value,
+                             value2: value2, dose: dose)
     }
 }
 
@@ -141,9 +148,13 @@ final class HandicapEntry {
 
 /// Pure scoring helpers, so they can be unit tested without SwiftData.
 enum DrillScoring {
-    static func chartValue(metric: DrillMetric, attempts: Int, successes: Int, value: Double) -> Double? {
+    static func chartValue(metric: DrillMetric, attempts: Int, successes: Int, value: Double,
+                           value2: Double = 0) -> Double? {
         switch metric {
-        case .makes:
+        case .degrees:
+            let sides = [value, value2].filter { $0 > 0 }
+            return sides.isEmpty ? nil : sides.reduce(0, +) / Double(sides.count)
+        case .makes, .sets:
             guard attempts > 0 else { return nil }
             return Double(successes) / Double(attempts) * 100
         case .points, .strokes, .proximity:
@@ -151,8 +162,14 @@ enum DrillScoring {
         }
     }
 
-    static func summary(metric: DrillMetric, attempts: Int, successes: Int, value: Double) -> String {
+    static func summary(metric: DrillMetric, attempts: Int, successes: Int, value: Double,
+                        value2: Double = 0, dose: String = "") -> String {
+        func deg(_ v: Double) -> String { v > 0 ? "\(Int(v.rounded()))°" : "—" }
         switch metric {
+        case .sets:
+            return "\(successes)/\(attempts) sets" + (dose.isEmpty ? "" : " · \(dose)")
+        case .degrees:
+            return "Lead \(deg(value)) · Trail \(deg(value2))"
         case .makes:
             guard attempts > 0 else { return "0/0" }
             let pct = Int((Double(successes) / Double(attempts) * 100).rounded())

@@ -248,3 +248,57 @@ final class SwingAnalysisTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: urls[0].path))
     }
 }
+
+final class MobilityTests: XCTestCase {
+    func testSetsAndDegreesScoring() {
+        XCTAssertEqual(DrillScoring.chartValue(metric: .sets, attempts: 3, successes: 2, value: 0)!, 66.67, accuracy: 0.01)
+        XCTAssertEqual(DrillScoring.chartValue(metric: .degrees, attempts: 1, successes: 0, value: 40, value2: 46), 43)
+        XCTAssertEqual(DrillScoring.chartValue(metric: .degrees, attempts: 1, successes: 0, value: 0, value2: 44), 44)
+        XCTAssertNil(DrillScoring.chartValue(metric: .degrees, attempts: 1, successes: 0, value: 0, value2: 0))
+        XCTAssertEqual(DrillScoring.summary(metric: .sets, attempts: 3, successes: 1, value: 0, dose: "8 per side"), "1/3 sets · 8 per side")
+        XCTAssertEqual(DrillScoring.summary(metric: .degrees, attempts: 1, successes: 0, value: 41, value2: 0), "Lead 41° · Trail —")
+    }
+
+    func testDraftDrillSets() {
+        let template = DrillLibrary.template(named: "90/90 Hip Switches")!
+        var d = DraftDrill(template: template)
+        XCTAssertEqual(d.attempts, 3)
+        XCTAssertEqual(d.dose, "8 switches")
+        for _ in 0..<4 { d.completeSet() }
+        XCTAssertEqual(d.successes, 4)
+        XCTAssertEqual(d.attempts, 4, "A set past the plan adds an extra set")
+        d.undoSet()
+        XCTAssertEqual(d.successes, 3)
+
+        let check = DraftDrill(template: DrillLibrary.template(named: "Hip Rotation Check")!)
+        XCTAssertEqual(check.metric, .degrees)
+        XCTAssertEqual(check.attempts, 1)
+    }
+
+    func testGeneralMobilityDrillsAreNotAttributedToCoaches() {
+        let coachNames = Set(PrimaryCoaches.all.map(\.name))
+        XCTAssertFalse(DrillLibrary.mobility.isEmpty)
+        for drill in DrillLibrary.mobility {
+            XCTAssertEqual(drill.category, .mobility)
+            XCTAssertEqual(drill.source, HipMobility.generalSource)
+            XCTAssertFalse(coachNames.contains(drill.source))
+        }
+    }
+
+    func testCoachOrderAndRoutineHelpers() {
+        XCTAssertEqual(CoachGroups.coachOrder(["Zed Coach", "Dr. Nik Neal", "Amy Coach"]),
+                       PrimaryCoaches.all.map(\.name) + ["Amy Coach", "Zed Coach"])
+        XCTAssertEqual(HipRoutine.toggled("A", in: ["B"]), ["B", "A"])
+        XCTAssertEqual(HipRoutine.toggled("B", in: ["B", "A"]), ["A"])
+        XCTAssertEqual(HipRoutine.renamed("A", to: "C", in: ["B", "A"]), ["B", "C"])
+    }
+
+    func testHipTrendAndGap() {
+        let day: TimeInterval = 86_400
+        let rising = (0..<6).map { HipCheck(date: Date(timeIntervalSince1970: Double($0) * day), lead: 30 + Double($0) * 2, trail: 36 + Double($0)) }
+        XCTAssertEqual(HipStats.trend(rising), .improving)
+        XCTAssertEqual(HipCheck(date: .now, lead: 38, trail: 45).gap, -7)
+        XCTAssertEqual(HipCheck(date: .now, lead: nil, trail: 45).average, 45)
+        XCTAssertEqual(HipStats.trend([HipCheck(date: .now, lead: 40, trail: 40)]), .insufficientData)
+    }
+}

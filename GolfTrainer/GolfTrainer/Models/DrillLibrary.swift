@@ -8,11 +8,21 @@ struct DrillTemplate: Identifiable, Hashable {
     let instructions: String
     /// Optional benchmark to aim for (in the drill's own unit).
     let goal: Double?
+    /// Reps or time per set, for mobility drills.
+    let dose: String
+    /// Where the drill comes from: a coach's name, or the general library.
+    let source: String
+    /// A video or program link for coach drills.
+    let link: String
 
     var id: String { "\(category.rawValue).\(name)" }
 
     init(_ name: String, _ category: PracticeCategory, _ metric: DrillMetric,
-         attempts: Int, goal: Double? = nil, _ instructions: String) {
+         attempts: Int, goal: Double? = nil, _ instructions: String,
+         dose: String = "", source: String = "", link: String = "") {
+        self.dose = dose
+        self.source = source
+        self.link = link
         self.name = name
         self.category = category
         self.metric = metric
@@ -23,7 +33,7 @@ struct DrillTemplate: Identifiable, Hashable {
 }
 
 enum DrillLibrary {
-    static let all: [DrillTemplate] = range + shortGame + putting
+    static let all: [DrillTemplate] = range + shortGame + putting + mobility
 
     static func drills(for category: PracticeCategory) -> [DrillTemplate] {
         all.filter { $0.category == category }
@@ -61,6 +71,38 @@ enum DrillLibrary {
                       "A make is a ball that gets out and stays on the green. A ball inside 10 ft counts as a bonus, so note it."),
         DrillTemplate("Pitch Distance Control", .shortGame, .makes, attempts: 12, goal: 50,
                       "Pitch to 20, 30 and 40 yards, rotating targets. A make is a ball that finishes within 10 ft."),
+    ]
+
+    /// Standard golf hip mobility exercises. These are not from the user's primary coaches,
+    /// whose drills the user adds from the coaches' own videos (see `CoachDrill`).
+    static let mobility: [DrillTemplate] = [
+        DrillTemplate("Hip Rotation Check", .mobility, .degrees, attempts: 1, goal: HipMobility.target,
+                      "Sit tall on the edge of a bench, knees bent to 90° and together. Keep the thigh still and swing the foot out to the side (internal rotation). Measure the shin's angle from vertical with a phone level app. Record the lead and trail hip. About 45° is the benchmark golf PTs use.",
+                      dose: "Best of 3 per side", source: HipMobility.generalSource),
+        DrillTemplate("90/90 Hip Switches", .mobility, .sets, attempts: 3,
+                      "Sit with both knees bent to 90°, one leg in front and one to the side. Keep your chest tall and rotate both knees over to the other side. Use your hands for support at first.",
+                      dose: "8 switches", source: HipMobility.generalSource),
+        DrillTemplate("90/90 Lift-Offs", .mobility, .sets, attempts: 3,
+                      "From the 90/90 position, lean slightly over the front shin and lift the back knee and foot a few centimetres off the floor. Hold, then lower with control.",
+                      dose: "5 per side, 2 s hold", source: HipMobility.generalSource),
+        DrillTemplate("Hip CARs", .mobility, .sets, attempts: 2,
+                      "On hands and knees (or standing with support), draw the biggest, slowest circle you can with your knee while your pelvis and low back stay still.",
+                      dose: "3 slow circles each way, per side", source: HipMobility.generalSource),
+        DrillTemplate("Lead Hip Turn in Golf Posture", .mobility, .sets, attempts: 3,
+                      "Take golf posture with a club across your hips. Turn your pelvis into the lead hip until you feel the lead glute load, then return. Repeat on the trail side.",
+                      dose: "10 per side", source: HipMobility.generalSource),
+        DrillTemplate("Half-Kneeling Hip Flexor Stretch + Rotation", .mobility, .sets, attempts: 2,
+                      "Kneel on the trail knee, squeeze that glute and tuck the pelvis. Reach the same-side arm up and rotate your chest toward the front leg.",
+                      dose: "5 breaths per side", source: HipMobility.generalSource),
+        DrillTemplate("Hip Airplanes", .mobility, .sets, attempts: 3,
+                      "Stand on one leg with a soft knee and hinge forward. Rotate the pelvis open and closed over the standing hip. Hold a club or wall for balance at first.",
+                      dose: "5 per side", source: HipMobility.generalSource),
+        DrillTemplate("World's Greatest Stretch", .mobility, .sets, attempts: 2,
+                      "From a long lunge, put the same-side hand down inside the front foot, then rotate and reach the other arm to the ceiling. Return and step through.",
+                      dose: "5 per side", source: HipMobility.generalSource),
+        DrillTemplate("Figure-4 Glute Stretch", .mobility, .sets, attempts: 2,
+                      "Lie on your back, cross one ankle over the other knee and pull the bottom leg toward your chest until you feel it in the crossed-leg glute.",
+                      dose: "30 s per side", source: HipMobility.generalSource),
     ]
 
     static let putting: [DrillTemplate] = [

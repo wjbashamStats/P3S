@@ -9,6 +9,8 @@ struct DraftDrill: Identifiable, Equatable {
     var attempts: Int
     var successes: Int = 0
     var value: Double = 0
+    var value2: Double = 0
+    var dose: String = ""
     var notes: String = ""
     var targetAttempts: Int
     /// Make/miss taps from this editing session (true = make), so Undo reverses the last tap exactly.
@@ -29,11 +31,25 @@ struct DraftDrill: Identifiable, Equatable {
         successes = min(successes, attempts)
     }
 
+    /// Marks one set done; past the plan, adds an extra set.
+    mutating func completeSet() {
+        if successes < attempts { successes += 1 } else { attempts += 1; successes += 1 }
+    }
+
+    mutating func undoSet() {
+        successes = max(0, successes - 1)
+    }
+
     init(template: DrillTemplate) {
         name = template.name
         metric = template.metric
+        dose = template.dose
         targetAttempts = template.defaultAttempts
-        attempts = template.metric == .makes ? 0 : template.defaultAttempts
+        switch template.metric {
+        case .makes: attempts = 0
+        case .degrees: attempts = 1
+        default: attempts = template.defaultAttempts
+        }
     }
 
     init(result: DrillResult) {
@@ -42,6 +58,8 @@ struct DraftDrill: Identifiable, Equatable {
         attempts = result.attempts
         successes = result.successes
         value = result.value
+        value2 = result.value2
+        dose = result.dose
         notes = result.notes
         targetAttempts = DrillLibrary.template(named: result.drillName)?.defaultAttempts ?? result.attempts
     }
@@ -65,6 +83,8 @@ struct SessionLoggerView: View {
     @State private var rating: Int
     @State private var drills: [DraftDrill]
     @State private var showingPicker = false
+    @State private var routineLoaded = false
+    @Query private var coachDrills: [CoachDrill]
 
     init(category: PracticeCategory) {
         self.existing = nil
@@ -129,6 +149,20 @@ struct SessionLoggerView: View {
                     } label: {
                         Label("Add Drill", systemImage: "plus.circle.fill")
                     }
+                    if category == .mobility {
+                        Button {
+                            if loadRoutine() == 0 {
+                                routineMessage = HipRoutine.names.isEmpty
+                                    ? "Star drills in the Hip Mobility Library to build your routine."
+                                    : "Your routine is already in this session."
+                            }
+                        } label: {
+                            Label("Load My Hip Routine", systemImage: "star.fill")
+                        }
+                        if let routineMessage {
+                            Text(routineMessage).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
                 } header: {
                     Text("Drills")
                 } footer: {
@@ -160,6 +194,28 @@ struct SessionLoggerView: View {
             }
         }
         .interactiveDismissDisabled(!drills.isEmpty)
+        .onAppear {
+            // A new mobility session starts with the starred hip routine.
+            if existing == nil && category == .mobility && !routineLoaded {
+                routineLoaded = true
+                _ = loadRoutine()
+            }
+        }
+    }
+
+    @State private var routineMessage: String?
+
+    /// Adds every routine drill not already in the session. Returns how many were added.
+    private func loadRoutine() -> Int {
+        var added = 0
+        for name in HipRoutine.names where !drills.contains(where: { $0.name == name }) {
+            if let template = DrillLibrary.template(named: name)
+                ?? coachDrills.first(where: { $0.name == name })?.template {
+                drills.append(DraftDrill(template: template))
+                added += 1
+            }
+        }
+        return added
     }
 
     private func elapsedText(at now: Date) -> String {
@@ -186,7 +242,7 @@ struct SessionLoggerView: View {
         for (index, d) in drills.enumerated() {
             let result = DrillResult(drillName: d.name, metric: d.metric, attempts: d.attempts,
                                      successes: min(d.successes, d.attempts), value: d.value,
-                                     notes: d.notes, order: index)
+                                     notes: d.notes, order: index, value2: d.value2, dose: d.dose)
             context.insert(result)
             result.session = session
         }
@@ -209,7 +265,8 @@ struct DrillEntryView: View {
                 Text(drill.name).font(.headline)
                 Spacer()
                 Text(DrillScoring.summary(metric: drill.metric, attempts: drill.attempts,
-                                          successes: drill.successes, value: drill.value))
+                                          successes: drill.successes, value: drill.value,
+                                          value2: drill.value2, dose: drill.dose))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
@@ -231,6 +288,14 @@ struct DrillEntryView: View {
                         .frame(maxWidth: 80)
                 }
                 Stepper("Balls: \(drill.attempts)", value: $drill.attempts, in: 0...200)
+            case .sets:
+                setsControls
+            case .degrees:
+                degreeField("Lead hip", value: $drill.value)
+                degreeField("Trail hip", value: $drill.value2)
+                Text("Seated internal rotation: the shin's angle from vertical. Target about \(Int(HipMobility.target))°.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             if showNotes || !drill.notes.isEmpty {
@@ -243,6 +308,45 @@ struct DrillEntryView: View {
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private func degreeField(_ title: String, value: Binding<Double>) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            TextField("0", value: value, format: .number.precision(.fractionLength(0)))
+                .keyboardType(.numberPad)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: 70)
+            Text("°")
+        }
+    }
+
+    @ViewBuilder
+    private var setsControls: some View {
+        ProgressView(value: Double(min(drill.successes, max(drill.attempts, 1))),
+                     total: Double(max(drill.attempts, 1)))
+        HStack(spacing: 12) {
+            Button {
+                drill.completeSet()
+            } label: {
+                Label("Set done (\(drill.successes)/\(drill.attempts))", systemImage: "checkmark")
+                    .frame(maxWidth: .infinity, minHeight: 36)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.green)
+
+            Button {
+                drill.undoSet()
+            } label: {
+                Image(systemName: "arrow.uturn.backward").frame(minHeight: 36)
+            }
+            .buttonStyle(.bordered)
+            .disabled(drill.successes == 0)
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: drill.successes)
+        TextField("Reps or time per set (e.g. 8 per side)", text: $drill.dose)
+            .font(.subheadline)
     }
 
     @ViewBuilder
@@ -294,45 +398,122 @@ struct DrillPickerView: View {
     @State private var customName = ""
     @State private var customMetric: DrillMetric = .makes
     @State private var customReps = 10
+    @Environment(\.modelContext) private var context
+    @Query(sort: \CoachDrill.name) private var coachDrills: [CoachDrill]
+    @State private var coachName = ""
+    @State private var coachCoach = PrimaryCoaches.all[0].name
+    @State private var coachSets = 3
+    @State private var coachDose = ""
+    @State private var coachLink = ""
 
     var body: some View {
         NavigationStack {
             List {
-                Section("\(category.title) drills") {
-                    ForEach(DrillLibrary.drills(for: category)) { template in
-                        Button {
-                            onPick(template)
-                            dismiss()
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(template.name).font(.headline).foregroundStyle(.primary)
-                                Text(template.instructions)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(3)
-                            }
-                        }
-                    }
+                if category == .mobility {
+                    mobilitySections
+                } else {
+                    librarySection
                 }
-                Section("Custom drill") {
-                    TextField("Drill name", text: $customName)
-                    Picker("Scoring", selection: $customMetric) {
-                        ForEach(DrillMetric.allCases) { Text($0.title).tag($0) }
-                    }
-                    Stepper("Reps: \(customReps)", value: $customReps, in: 1...200)
-                    Button("Add Custom Drill") {
-                        let name = customName.trimmingCharacters(in: .whitespaces)
-                        onPick(DrillTemplate(name, category, customMetric, attempts: customReps, "Custom drill"))
-                        dismiss()
-                    }
-                    .disabled(customName.trimmingCharacters(in: .whitespaces).isEmpty)
-                }
+                customSection
             }
             .navigationTitle("Add Drill")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }
+        }
+    }
+
+    private func pick(_ template: DrillTemplate) {
+        onPick(template)
+        dismiss()
+    }
+
+    @ViewBuilder
+    private var mobilitySections: some View {
+        ForEach(CoachGroups.grouped(coachDrills), id: \.coach) { group in
+            Section(group.coach) {
+                if group.drills.isEmpty {
+                    Text("No drills from \(group.coach) yet. Add one below or in the Hip Mobility Library.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                ForEach(group.drills) { drill in
+                    Button { pick(drill.template) } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(drill.name).font(.headline).foregroundStyle(.primary)
+                            Text(drill.summaryLine).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        Section(HipMobility.generalSource) {
+            ForEach(DrillLibrary.mobility) { template in
+                Button { pick(template) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(template.name).font(.headline).foregroundStyle(.primary)
+                        Text("\(template.dose) · \(template.instructions)")
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                    }
+                }
+            }
+        }
+        Section {
+            TextField("Drill name, as the coach names it", text: $coachName)
+            CoachField(coach: $coachCoach)
+            Stepper("Sets: \(coachSets)", value: $coachSets, in: 1...10)
+            TextField("Reps or time per set", text: $coachDose)
+            TextField("Video link (optional)", text: $coachLink)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+            Button("Save to Library and Add") {
+                let drill = CoachDrill(name: coachName.trimmingCharacters(in: .whitespaces),
+                                       coach: coachCoach.trimmingCharacters(in: .whitespaces),
+                                       sets: coachSets, dose: coachDose, link: coachLink)
+                context.insert(drill)
+                try? context.save()
+                pick(drill.template)
+            }
+            .disabled(coachName.trimmingCharacters(in: .whitespaces).isEmpty
+                      || coachCoach.trimmingCharacters(in: .whitespaces).isEmpty)
+        } header: {
+            Text("Add a drill from a coach")
+        }
+    }
+
+    private var librarySection: some View {
+        Section("\(category.title) drills") {
+            ForEach(DrillLibrary.drills(for: category)) { template in
+                Button {
+                    onPick(template)
+                    dismiss()
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(template.name).font(.headline).foregroundStyle(.primary)
+                        Text(template.instructions)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(3)
+                    }
+                }
+            }
+        }
+    }
+
+    private var customSection: some View {
+        Section("Custom drill") {
+            TextField("Drill name", text: $customName)
+            Picker("Scoring", selection: $customMetric) {
+                ForEach(DrillMetric.allCases) { Text($0.title).tag($0) }
+            }
+            Stepper("Reps: \(customReps)", value: $customReps, in: 1...200)
+            Button("Add Custom Drill") {
+                let name = customName.trimmingCharacters(in: .whitespaces)
+                onPick(DrillTemplate(name, category, customMetric, attempts: customReps, "Custom drill"))
+                dismiss()
+            }
+            .disabled(customName.trimmingCharacters(in: .whitespaces).isEmpty)
         }
     }
 }

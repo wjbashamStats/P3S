@@ -14,6 +14,7 @@ struct GolfTrainerApp: App {
             HandicapEntry.self,
             SwingVideo.self,
             Lesson.self,
+            CoachDrill.self,
         ])
     }
 }

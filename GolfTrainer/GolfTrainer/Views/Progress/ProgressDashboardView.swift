@@ -3,7 +3,7 @@ import SwiftData
 import Charts
 
 enum ProgressScope: String, CaseIterable, Identifiable {
-    case overall, range, shortGame, putting, rounds
+    case overall, range, shortGame, putting, mobility, rounds
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -11,6 +11,7 @@ enum ProgressScope: String, CaseIterable, Identifiable {
         case .range: return "Range"
         case .shortGame: return "Short"
         case .putting: return "Putting"
+        case .mobility: return "Mobility"
         case .rounds: return "Rounds"
         }
     }
@@ -19,6 +20,7 @@ enum ProgressScope: String, CaseIterable, Identifiable {
         case .range: return .range
         case .shortGame: return .shortGame
         case .putting: return .putting
+        case .mobility: return .mobility
         default: return nil
         }
     }
@@ -36,10 +38,18 @@ struct ProgressDashboardView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Picker("Scope", selection: $scope) {
-                        ForEach(ProgressScope.allCases) { Text($0.title).tag($0) }
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(ProgressScope.allCases) { s in
+                                Button(s.title) { scope = s }
+                                    .font(.subheadline.weight(.medium))
+                                    .padding(.horizontal, 12).padding(.vertical, 6)
+                                    .background(scope == s ? Color.primary : Color.secondary.opacity(0.12), in: Capsule())
+                                    .foregroundStyle(scope == s ? Color(.systemBackground) : Color.primary)
+                                    .buttonStyle(.plain)
+                            }
+                        }
                     }
-                    .pickerStyle(.segmented)
 
                     switch scope {
                     case .overall:
@@ -47,7 +57,7 @@ struct ProgressDashboardView: View {
                                             swings: swings, lessons: lessons)
                     case .rounds:
                         RoundsProgressView(rounds: rounds, handicaps: handicaps)
-                    case .range, .shortGame, .putting:
+                    case .range, .shortGame, .putting, .mobility:
                         if let category = scope.category {
                             CategoryProgressView(category: category,
                                                  sessions: sessions.filter { $0.category == category })
@@ -110,6 +120,7 @@ struct OverallProgressView: View {
                     PracticeCategory.range.title: PracticeCategory.range.color,
                     PracticeCategory.shortGame.title: PracticeCategory.shortGame.color,
                     PracticeCategory.putting.title: PracticeCategory.putting.color,
+                    PracticeCategory.mobility.title: PracticeCategory.mobility.color,
                 ])
                 .frame(height: 200)
             }
@@ -154,7 +165,7 @@ struct OverallProgressView: View {
                         TrendBadge(trend: ProgressStats.trend(scores18, higherIsBetter: false)).font(.subheadline)
                     }
                 }
-                Text("Practice trends compare make % on make/miss drills over your last 5 sessions with the 5 before.")
+                Text("Practice trends compare make % on make/miss drills over your last 5 sessions with the 5 before. Mobility compares your hip rotation checks.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -170,6 +181,9 @@ struct OverallProgressView: View {
 
     /// The overall make % per session across all make/miss drills in a category.
     private func makeRateTrend(for category: PracticeCategory) -> Trend {
+        if category == .mobility {
+            return HipStats.trend(HipStats.checks(in: sessions))
+        }
         let rates: [Double] = sessions.filter { $0.category == category }.compactMap { s in
             let makes = s.drills.filter { $0.metric == .makes }
             let attempts = makes.reduce(0) { $0 + $1.attempts }
@@ -192,7 +206,8 @@ struct CategoryProgressView: View {
     @State private var selectedDrill: String?
 
     private var drillNames: [String] {
-        let used = Set(sessions.flatMap { $0.drills.map(\.drillName) })
+        // Hip checks get their own chart.
+        let used = Set(sessions.flatMap { $0.drills.filter { $0.metric != .degrees }.map(\.drillName) })
         // Library order first, then custom drills alphabetically.
         let library = DrillLibrary.drills(for: category).map(\.name).filter(used.contains)
         let custom = used.subtracting(library).sorted()
@@ -213,10 +228,20 @@ struct CategoryProgressView: View {
                     StatTile(title: "Balls hit", value: "\(sessions.compactMap(\.ballsHit).reduce(0, +))",
                              tint: category.color)
                 }
+                if category == .mobility {
+                    StatTile(title: "Per week (4 wks)",
+                             value: (Double(sessions.filter { $0.date > .now.addingTimeInterval(-28 * 86_400) }.count) / 4)
+                                .formatted(.number.precision(.fractionLength(0...1))),
+                             tint: category.color)
+                }
                 StatTile(title: "Avg. rating",
                          value: ProgressStats.average(sessions.map { Double($0.rating) })
                             .map { $0.formatted(.number.precision(.fractionLength(1))) + "★" } ?? "—",
                          tint: .yellow)
+            }
+
+            if category == .mobility {
+                HipRotationCard(checks: HipStats.checks(in: sessions))
             }
 
             if names.isEmpty {
@@ -272,7 +297,7 @@ struct DrillProgressChart: View {
                             }
                     }
                 }
-                .chartYScale(domain: .automatic(includesZero: metric == .makes))
+                .chartYScale(domain: .automatic(includesZero: metric == .makes || metric == .sets))
                 .frame(height: 220)
 
                 HStack {
@@ -295,6 +320,8 @@ struct DrillProgressChart: View {
         case .points: return "\(v.formatted(.number.precision(.fractionLength(0...1)))) pts"
         case .strokes: return "\(v.formatted(.number.precision(.fractionLength(0...1))))"
         case .proximity: return "\(v.formatted(.number.precision(.fractionLength(0...1)))) ft"
+        case .sets: return "\(Int(v.rounded()))% of sets"
+        case .degrees: return "\(Int(v.rounded()))°"
         }
     }
 }
@@ -408,5 +435,75 @@ struct EmptyChartText: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, minHeight: 80)
+    }
+}
+
+// MARK: - Hip mobility
+
+extension HipStats {
+    /// Every hip rotation check logged in these sessions, oldest first.
+    static func checks(in sessions: [PracticeSession]) -> [HipCheck] {
+        sessions.flatMap { s in
+            s.drills.filter { $0.metric == .degrees && ($0.value > 0 || $0.value2 > 0) }.map {
+                HipCheck(date: s.date, lead: $0.value > 0 ? $0.value : nil, trail: $0.value2 > 0 ? $0.value2 : nil)
+            }
+        }
+        .sorted { $0.date < $1.date }
+    }
+}
+
+struct HipRotationCard: View {
+    let checks: [HipCheck]
+
+    private struct Point: Identifiable {
+        let date: Date
+        let side: String
+        let degrees: Double
+        var id: String { "\(date.timeIntervalSince1970)-\(side)" }
+    }
+
+    private var points: [Point] {
+        checks.flatMap { c in
+            [c.lead.map { Point(date: c.date, side: "Lead hip", degrees: $0) },
+             c.trail.map { Point(date: c.date, side: "Trail hip", degrees: $0) }].compactMap { $0 }
+        }
+    }
+
+    var body: some View {
+        ChartCard(title: "Hip internal rotation") {
+            if checks.isEmpty {
+                EmptyChartText("Add a Hip Rotation Check to a Mobility session to chart your lead and trail hip against the \(Int(HipMobility.target))° target.")
+            } else {
+                Chart {
+                    ForEach(points) { p in
+                        LineMark(x: .value("Date", p.date), y: .value("Degrees", p.degrees))
+                            .foregroundStyle(by: .value("Side", p.side))
+                        PointMark(x: .value("Date", p.date), y: .value("Degrees", p.degrees))
+                            .foregroundStyle(by: .value("Side", p.side))
+                    }
+                    RuleMark(y: .value("Target", HipMobility.target))
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                        .foregroundStyle(.secondary)
+                        .annotation(position: .top, alignment: .leading) {
+                            Text("Target \(Int(HipMobility.target))°").font(.caption2).foregroundStyle(.secondary)
+                        }
+                }
+                .chartForegroundStyleScale(["Lead hip": Color.blue, "Trail hip": Color.orange])
+                .chartYScale(domain: .automatic(includesZero: false))
+                .frame(height: 220)
+
+                if let last = checks.last {
+                    HStack {
+                        Text("Latest: lead \(last.lead.map { "\(Int($0))°" } ?? "—") · trail \(last.trail.map { "\(Int($0))°" } ?? "—")")
+                        Spacer()
+                        TrendBadge(trend: HipStats.trend(checks))
+                    }
+                    .font(.subheadline)
+                }
+                Text("Seated hip internal rotation. About \(Int(HipMobility.target))° per side is the benchmark golf physical therapists use; a big gap between the hips is worth showing your coach.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
     }
 }

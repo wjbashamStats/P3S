@@ -19,6 +19,7 @@
   --s1: #2a78d6;
   --s2: #eb6834;
   --s3: #1baf7a;
+  --s4: #eda100;
   --good: #0a7d0a;
   --bad: #c43535;
   --star: #c98500;
@@ -33,7 +34,7 @@
     --bg: #0d1310; --surface: #161f1a; --surface-2: #1e2a23; --line: #2b3a31;
     --ink: #e7efe9; --ink-2: #b2c0b6; --ink-3: #85958b;
     --accent: #45b980; --accent-ink: #04120a; --accent-soft: #1b3a2a;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
     --good: #3cbf3c; --bad: #e66767; --star: #e0a526;
     --chart-bg: #1a1a19; --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
@@ -43,7 +44,7 @@
   --bg: #0d1310; --surface: #161f1a; --surface-2: #1e2a23; --line: #2b3a31;
   --ink: #e7efe9; --ink-2: #b2c0b6; --ink-3: #85958b;
   --accent: #45b980; --accent-ink: #04120a; --accent-soft: #1b3a2a;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
   --good: #3cbf3c; --bad: #e66767; --star: #e0a526;
   --chart-bg: #1a1a19; --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
@@ -103,7 +104,8 @@ label.btn input[type=file] { display: none; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 
-.starts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 700px) { .starts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .start {
   text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r);
   padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 8px; min-width: 0;
@@ -280,13 +282,16 @@ const CATS = {
   range: { title: "Range", color: "var(--s1)" },
   shortGame: { title: "Short Game", color: "var(--s2)" },
   putting: { title: "Putting", color: "var(--s3)" },
+  mobility: { title: "Mobility", color: "var(--s4)" },
 };
-const CAT_KEYS = ["range", "shortGame", "putting"];
+const CAT_KEYS = ["range", "shortGame", "putting", "mobility"];
 const METRICS = {
   makes: { title: "Makes / attempts", short: "Make %", higher: true },
   points: { title: "Points (higher is better)", short: "Points", higher: true },
   strokes: { title: "Strokes (lower is better)", short: "Strokes", higher: false },
   proximity: { title: "Avg. proximity in ft (lower is better)", short: "Avg ft", higher: false },
+  sets: { title: "Sets completed", short: "% of sets", higher: true },
+  degrees: { title: "Hip rotation in degrees (lead and trail)", short: "Degrees", higher: true },
 };
 const DRILLS = [
   ["Fairway Finder", "range", "makes", 14, 60, "Pick two flags about 30 yards apart as your fairway. Hit 14 drives with a full pre-shot routine. A make is a ball that finishes between them."],
@@ -309,7 +314,32 @@ const DRILLS = [
   ["Putting Par 18", "putting", "strokes", 9, 18, "Play 9 holes on the practice green from 5 to 40 ft and hole out each one. Par is 18."],
   ["Pressure Streak (3 ft)", "putting", "points", 1, 25, "Hole as many 3-footers in a row as you can. Your score is the longest streak."],
 ].map(([name, cat, metric, reps, goal, how]) => ({ name, cat, metric, reps, goal, how }));
-const drillTemplate = (name) => DRILLS.find((d) => d.name === name);
+// Hip mobility. The user's primary sources are the coaches below; their drills are added by the
+// user from the coaches' own videos and programs (stored as "mobdrill" records), never invented here.
+const PRIMARY_COACHES = [
+  { name: "The Golf Doc", note: "" },
+  { name: "Dr. Nik Neal", note: "Golf Strong Hit Bombs", link: "https://www.youtube.com/@GolfStrongHitBombsOfficial" },
+  { name: "Dr. Steven Sayhoun", note: "" },
+];
+const GENERAL_SRC = "General golf hip mobility";
+const HIP_TARGET = 45;
+DRILLS.push(...[
+  ["Hip Rotation Check", "degrees", 1, HIP_TARGET, "Best of 3 per side", "Sit tall on the edge of a bench, knees bent to 90° and together. Keep the thigh still and swing the foot out to the side (internal rotation). Measure the shin's angle from vertical with a phone level app. Record your lead and trail hip. About 45° is the benchmark golf PTs use."],
+  ["90/90 Hip Switches", "sets", 3, null, "8 switches", "Sit with both knees bent to 90°, one leg in front and one to the side. Keep your chest tall and rotate both knees over to the other side. Use your hands for support at first."],
+  ["90/90 Lift-Offs", "sets", 3, null, "5 per side, 2 s hold", "From the 90/90 position, lean slightly over the front shin and lift the back knee and foot a few centimetres off the floor. Hold, then lower with control."],
+  ["Hip CARs", "sets", 2, null, "3 slow circles each way, per side", "On hands and knees (or standing with support), draw the biggest, slowest circle you can with your knee while your pelvis and low back stay still."],
+  ["Lead Hip Turn in Golf Posture", "sets", 3, null, "10 per side", "Take golf posture with a club across your hips. Turn your pelvis into the lead hip until you feel the lead glute load, then return. Repeat on the trail side."],
+  ["Half-Kneeling Hip Flexor Stretch + Rotation", "sets", 2, null, "5 breaths per side", "Kneel on the trail knee, squeeze that glute and tuck the pelvis. Reach the same-side arm up and rotate your chest toward the front leg."],
+  ["Hip Airplanes", "sets", 3, null, "5 per side", "Stand on one leg with a soft knee and hinge forward. Rotate the pelvis open and closed over the standing hip. Hold a club or wall for balance at first."],
+  ["World's Greatest Stretch", "sets", 2, null, "5 per side", "From a long lunge, put the same-side hand down inside the front foot, then rotate and reach the other arm to the ceiling. Return and step through."],
+  ["Figure-4 Glute Stretch", "sets", 2, null, "30 s per side", "Lie on your back, cross one ankle over the other knee and pull the bottom leg toward your chest until you feel it in the crossed-leg glute."],
+].map(([name, metric, reps, goal, dose, how]) => ({ name, cat: "mobility", metric, reps, goal, dose, how, src: GENERAL_SRC })));
+const coachDrills = () => S.mobdrill || [];
+const coachTemplate = (r) => ({ name: r.name, cat: "mobility", metric: "sets", reps: r.sets || 3, goal: null, dose: r.dose || "", how: r.how || "", src: r.coach || "Coach", link: r.link || "", id: r.id });
+const drillTemplate = (name) => DRILLS.find((d) => d.name === name) || (() => { const r = coachDrills().find((c) => c.name === name); return r ? coachTemplate(r) : null; })();
+const routineNames = () => (S.setting || []).find((x) => x.id === "setting-routine")?.names || [];
+async function setRoutine(names) { await saveRec({ id: "setting-routine", kind: "setting", date: "2000-01-01T00:00:00.000Z", names }); }
+const newDrillFrom = (t) => ({ name: t.name, metric: t.metric, attempts: t.metric === "makes" ? 0 : t.metric === "degrees" ? 1 : t.reps, successes: 0, value: 0, value2: 0, dose: t.dose || "", notes: "", reps: t.reps, hist: [] });
 const CLUBS = ["Driver", "3 Wood", "5 Wood", "Hybrid", "3 Iron", "4 Iron", "5 Iron", "6 Iron", "7 Iron", "8 Iron", "9 Iron", "PW", "GW", "SW", "LW", "Putter"];
 const ANGLES = { downTheLine: "Down the line", faceOn: "Face on", other: "Other" };
 const POSITIONS = [["address", "Address"], ["takeaway", "Takeaway"], ["top", "Top"], ["transition", "Transition"], ["impact", "Impact"], ["finish", "Finish"]];
@@ -319,7 +349,8 @@ const LINE_COLORS = ["#ffd400", "#ff4d4d", "#36d6ff", "#ffffff"];
 
 // ---------------------------------------------------------------- scoring & stats (mirrors the iOS app)
 function drillValue(d) {
-  if (d.metric === "makes") return d.attempts > 0 ? (d.successes / d.attempts) * 100 : null;
+  if (d.metric === "makes" || d.metric === "sets") return d.attempts > 0 ? (d.successes / d.attempts) * 100 : null;
+  if (d.metric === "degrees") { const v = [d.value, d.value2].filter((x) => Number(x) > 0); return v.length ? average(v.map(Number)) : null; }
   return Number(d.value) || 0;
 }
 function drillSummary(d) {
@@ -327,6 +358,8 @@ function drillSummary(d) {
     case "makes": return d.attempts ? `${d.successes}/${d.attempts} (${Math.round((d.successes / d.attempts) * 100)}%)` : "0/0";
     case "points": return fmtN(d.value) + " pts";
     case "strokes": return fmtN(d.value) + " strokes";
+    case "sets": return `${d.successes}/${d.attempts} sets${d.dose ? " · " + d.dose : ""}`;
+    case "degrees": return `Lead ${d.value ? fmtN(d.value) + "°" : "—"} · Trail ${d.value2 ? fmtN(d.value2) + "°" : "—"}`;
     default: return fmtN(d.value) + " ft avg";
   }
 }
@@ -334,7 +367,7 @@ const weekStart = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setD
 function weeklyMinutes(sessions, weeks = 12, now = new Date()) {
   const thisWeek = weekStart(now);
   const rows = [];
-  for (let i = weeks - 1; i >= 0; i--) { const s = new Date(thisWeek); s.setDate(s.getDate() - 7 * i); rows.push({ start: s, range: 0, shortGame: 0, putting: 0 }); }
+  for (let i = weeks - 1; i >= 0; i--) { const s = new Date(thisWeek); s.setDate(s.getDate() - 7 * i); rows.push({ start: s, ...Object.fromEntries(CAT_KEYS.map((c) => [c, 0])) }); }
   const byKey = new Map(rows.map((r) => [r.start.getTime(), r]));
   for (const s of sessions) { const r = byKey.get(weekStart(s.date).getTime()); if (r && r[s.cat] != null) r[s.cat] += Number(s.durationMinutes) || 0; }
   return rows;
@@ -473,8 +506,8 @@ function swingContext(sw, opts = {}) {
 }
 
 // ---------------------------------------------------------------- data store: Claude account (db) or this browser
-const KINDS = ["session", "round", "handicap", "swing", "lesson"];
-const S = { session: [], round: [], handicap: [], swing: [], lesson: [] };
+const KINDS = ["session", "round", "handicap", "swing", "lesson", "mobdrill", "setting"];
+const S = { session: [], round: [], handicap: [], swing: [], lesson: [], mobdrill: [], setting: [] };
 const caps = { db: null, user: null, assets: null, sample: null, downloads: null, sampleImages: 0 };
 const store = { mode: "loading", col: null, local: [] };
 const LOCAL_KEY = "golf-trainer-v1";
@@ -564,20 +597,23 @@ function sampleData() {
     ["putting", ["Circle Drill (3 ft)", "Lag Putting (30–50 ft)"]],
     ["range", ["Fairway Finder", "Wedge Ladder"]],
     ["shortGame", ["Up & Down Challenge", "Par 18"]],
+    ["mobility", ["Hip Rotation Check", "90/90 Hip Switches", "Lead Hip Turn in Golf Posture"]],
   ];
-  for (let i = 0; i < 24; i++) {
-    const ago = 80 - i * 3 - (i % 2);
-    const [cat, names] = plan[i % 3];
-    const prog = i / 23;
+  for (let i = 0; i < 28; i++) {
+    const ago = 82 - i * 3 + (i % 2);
+    const [cat, names] = plan[i % 4];
+    const prog = i / 27;
     const drills = names.map((name, k) => {
       const t = drillTemplate(name); const reps = t.reps;
       const base = { name, metric: t.metric, attempts: reps, successes: 0, value: 0, notes: "" };
       if (t.metric === "makes") { const rate = Math.min(0.97, (t.goal / 100) * (0.62 + 0.38 * prog) + ((i * 7 + k * 3) % 5) * 0.02); base.successes = Math.round(reps * rate); }
       if (t.metric === "proximity") base.value = Math.round((5.6 - 2.2 * prog + ((i + k) % 3) * 0.3) * 10) / 10;
       if (t.metric === "strokes") base.value = Math.round(24 - 5 * prog + ((i + k) % 3));
+      if (t.metric === "sets") { base.dose = t.dose; base.successes = (i + k) % 3 === 0 ? reps - 1 : reps; }
+      if (t.metric === "degrees") { base.attempts = 1; base.value = Math.round(29 + 11 * prog + (i % 2)); base.value2 = Math.round(35 + 8 * prog + ((i + 1) % 2)); }
       return base;
     });
-    recs.push({ id: newId("session"), kind: "session", sample: true, date: days(ago), cat, durationMinutes: 35 + (i % 4) * 10, ballsHit: cat === "range" ? 80 + (i % 3) * 20 : null, location: "Sample practice ground", rating: 2 + (i % 4 === 0 ? 2 : i % 3), notes: "", drills });
+    recs.push({ id: newId("session"), kind: "session", sample: true, date: days(ago), cat, durationMinutes: cat === "mobility" ? 15 + (i % 3) * 5 : 35 + (i % 4) * 10, ballsHit: cat === "range" ? 80 + (i % 3) * 20 : null, location: "Sample practice ground", rating: 2 + (i % 4 === 0 ? 2 : i % 3), notes: "", drills });
   }
   const { rounds } = parseRoundsCSV(SAMPLE_CSV);
   for (const r of rounds) {
@@ -652,7 +688,7 @@ VIEWS_practice = function () {
     }).join("")}</div>
   </section>
   <section class="section">
-    <div class="spread"><h2>Session log</h2><button class="btn sm" data-act="drill-library">Drill library</button></div>
+    <div class="spread"><h2>Session log</h2><div class="row"><button class="btn sm" data-act="mobility-library">Hip mobility library</button><button class="btn sm" data-act="drill-library">Drill library</button></div></div>
     <div class="chips">${[["all", "All"], ...CAT_KEYS.map((c) => [c, CATS[c].title])].map(([k, t]) => `<button class="chip" data-act="practice-filter" data-k="${k}" aria-pressed="${ui.practiceFilter === k}">${t}</button>`).join("")}</div>
     ${S.session.length === 0 ? emptySample("No practice sessions yet. Start one above.") :
       filtered.length === 0 ? `<p class="muted">No ${CATS[ui.practiceFilter].title.toLowerCase()} sessions yet.</p>` :
@@ -667,6 +703,8 @@ function openLogger(cat, existing) {
     location: (() => { try { return localStorage.getItem("golf-last-location") || ""; } catch (e) { return ""; } })(), rating: 3, notes: "", drills: [],
   };
   draft.drills.forEach((d) => { d.reps = drillTemplate(d.name)?.reps || d.attempts; d.hist = []; });
+  const loadRoutine = () => { let n = 0; for (const name of routineNames()) { const t = drillTemplate(name); if (t && !draft.drills.some((d) => d.name === name)) { draft.drills.push(newDrillFrom(t)); n++; } } return n; };
+  if (!existing && cat === "mobility") loadRoutine();
   const openedAt = Date.now();
   let picking = false;
   openSheet((el) => {
@@ -678,7 +716,7 @@ function openLogger(cat, existing) {
         <label class="field"><span>Duration (minutes)</span><input type="number" min="0" inputmode="numeric" id="lg-dur" value="${draft.durationMinutes ?? ""}" placeholder="${existing ? "" : "Uses the timer"}"></label>
         ${draft.cat === "range" ? `<label class="field"><span>Balls hit</span><input type="number" min="0" inputmode="numeric" id="lg-balls" value="${draft.ballsHit ?? ""}" placeholder="Optional"></label>` : ""}
       </div>
-      <div class="section"><div class="spread"><h3>Drills</h3></div><div id="lg-drills" class="section"></div>
+      <div class="section"><div class="spread"><h3>Drills</h3>${draft.cat === "mobility" ? `<button class="btn sm" data-l="routine">Load my hip routine</button>` : ""}</div><div id="lg-drills" class="section"></div>
         <div id="lg-picker"></div>
       </div>
       <div class="section"><h3>How did it go?</h3>
@@ -704,11 +742,21 @@ function openLogger(cat, existing) {
         case "rm": draft.drills.splice(i, 1); break;
         case "pick": picking = true; break;
         case "pick-cancel": picking = false; break;
-        case "pick-one": { const t = DRILLS[+b.dataset.t]; draft.drills.push({ name: t.name, metric: t.metric, attempts: t.metric === "makes" ? 0 : t.reps, successes: 0, value: 0, notes: "", reps: t.reps, hist: [] }); picking = false; break; }
+        case "pick-one": { draft.drills.push(newDrillFrom(DRILLS[+b.dataset.t])); picking = false; break; }
+        case "pick-coach": { const r = coachDrills().find((c) => c.id === b.dataset.id); if (r) draft.drills.push(newDrillFrom(coachTemplate(r))); picking = false; break; }
+        case "set": if (d.successes < d.attempts) d.successes++; else { d.attempts++; d.successes++; } break;
+        case "set-undo": d.successes = Math.max(0, d.successes - 1); break;
+        case "routine": { const n = loadRoutine(); if (!routineNames().length) { toast("Star drills in the Hip mobility library to build your routine."); return; } if (!n) { toast("Your routine is already in this session."); return; } break; }
+        case "pick-coach-new": {
+          const name = $("#cn-name", el).value.trim(), coach = $("#cn-coach", el).value.trim();
+          if (!name || !coach) { toast("Add the drill name and the coach."); return; }
+          const rec = { id: newId("mobdrill"), kind: "mobdrill", date: new Date().toISOString(), name, coach, link: $("#cn-link", el).value.trim(), sets: Math.max(1, +$("#cn-sets", el).value || 3), dose: $("#cn-dose", el).value.trim(), how: "", routine: false };
+          saveRec(rec); draft.drills.push(newDrillFrom(coachTemplate(rec))); picking = false; toast(`Saved to ${coach}'s drills.`); break;
+        }
         case "pick-custom": {
           const name = $("#cu-name", el).value.trim(); if (!name) { toast("Give the drill a name first."); return; }
           const metric = $("#cu-metric", el).value; const reps = Math.max(1, +$("#cu-reps", el).value || 10);
-          draft.drills.push({ name, metric, attempts: metric === "makes" ? 0 : reps, successes: 0, value: 0, notes: "", reps, hist: [] }); picking = false; break;
+          draft.drills.push(newDrillFrom({ name, metric, reps, dose: "" })); picking = false; break;
         }
         case "star": draft.rating = +b.dataset.i; drawStars(); return;
         case "save": save(); return;
@@ -720,6 +768,8 @@ function openLogger(cat, existing) {
       const f = e.target.dataset.f; if (!f) return;
       const d = draft.drills[+e.target.dataset.i];
       if (f === "value") d.value = Number(e.target.value) || 0;
+      if (f === "value2") d.value2 = Number(e.target.value) || 0;
+      if (f === "dose") d.dose = e.target.value;
       if (f === "attempts") d.attempts = Math.max(0, parseInt(e.target.value) || 0);
       if (f === "notes") d.notes = e.target.value;
     });
@@ -746,6 +796,15 @@ function drillCard(d, i) {
     controls = `<div class="meter" title="${d.attempts} of ${d.reps} reps"><i style="width:${pct}%"></i></div>
       <div class="spread tiny muted"><span>${d.attempts} of ${d.reps} reps</span></div>
       <div class="mm"><button class="miss" data-l="miss" data-i="${i}">✕ Miss</button><button class="make" data-l="make" data-i="${i}">✓ Make</button><button class="undo" data-l="undo" data-i="${i}" aria-label="Undo last" ${d.attempts ? "" : "disabled"}>↶</button></div>`;
+  } else if (d.metric === "sets") {
+    const pct = d.attempts ? Math.min(100, (d.successes / d.attempts) * 100) : 0;
+    controls = `<div class="meter"><i style="width:${pct}%"></i></div>
+      <div class="mm" style="grid-template-columns:1fr auto"><button class="make" data-l="set" data-i="${i}">✓ Set done (${d.successes}/${d.attempts})</button><button class="undo" data-l="set-undo" data-i="${i}" aria-label="Undo set" ${d.successes ? "" : "disabled"}>↶</button></div>
+      <label class="field"><span>Reps / time per set</span><input class="inp small" data-f="dose" data-i="${i}" value="${esc(d.dose || "")}" placeholder="e.g. 8 per side"></label>`;
+  } else if (d.metric === "degrees") {
+    controls = `<div class="form"><label class="field"><span>Lead hip (°)</span><input type="number" min="0" max="90" inputmode="numeric" data-f="value" data-i="${i}" value="${d.value || ""}"></label>
+      <label class="field"><span>Trail hip (°)</span><input type="number" min="0" max="90" inputmode="numeric" data-f="value2" data-i="${i}" value="${d.value2 || ""}"></label></div>
+      <p class="tiny muted">Seated internal rotation, shin angle from vertical. Target about ${HIP_TARGET}°.</p>`;
   } else if (d.metric === "proximity") {
     controls = `<div class="form"><label class="field"><span>Average distance (ft)</span><input type="number" step="0.1" min="0" inputmode="decimal" data-f="value" data-i="${i}" value="${d.value || ""}"></label>
       <label class="field"><span>Balls</span><input type="number" min="0" inputmode="numeric" data-f="attempts" data-i="${i}" value="${d.attempts}"></label></div>`;
@@ -756,6 +815,7 @@ function drillCard(d, i) {
     <div class="spread"><input class="inp small" data-f="notes" data-i="${i}" value="${esc(d.notes)}" placeholder="Drill note (optional)" style="flex:1;min-width:0"><button class="btn ghost sm danger" data-l="rm" data-i="${i}">Remove</button></div></div>`;
 }
 function drillPicker(cat) {
+  if (cat === "mobility") return mobilityPicker();
   return `<div class="card"><div class="spread"><h3>${CATS[cat].title} drills</h3><button class="btn ghost sm" data-l="pick-cancel">Close</button></div>
     <div class="pick">${DRILLS.map((t, k) => t.cat === cat ? `<button data-l="pick-one" data-t="${k}"><b>${esc(t.name)}</b><span class="small muted">${esc(t.how)}</span></button>` : "").join("")}</div>
     <h3>Custom drill</h3>
@@ -763,6 +823,83 @@ function drillPicker(cat) {
       <label class="field"><span>Scoring</span><select id="cu-metric">${Object.entries(METRICS).map(([k, m]) => `<option value="${k}">${m.title}</option>`).join("")}</select></label>
       <label class="field"><span>Reps</span><input id="cu-reps" type="number" min="1" value="10"></label></div>
     <button class="btn" data-l="pick-custom">Add custom drill</button></div>`;
+}
+function coachGroups() {
+  const byCoach = new Map(PRIMARY_COACHES.map((c) => [c.name, []]));
+  for (const r of coachDrills()) { if (!byCoach.has(r.coach)) byCoach.set(r.coach, []); byCoach.get(r.coach).push(r); }
+  for (const list of byCoach.values()) list.sort((a, b) => a.name.localeCompare(b.name));
+  return [...byCoach.entries()];
+}
+const coachMeta = (name) => PRIMARY_COACHES.find((c) => c.name === name);
+const coachOptions = () => `<datalist id="coach-names">${[...new Set(PRIMARY_COACHES.map((c) => c.name).concat(coachDrills().map((r) => r.coach)))].map((n) => `<option value="${esc(n)}">`).join("")}</datalist>`;
+function mobilityPicker() {
+  const general = DRILLS.map((t, k) => [t, k]).filter(([t]) => t.cat === "mobility");
+  return `<div class="card"><div class="spread"><h3>Hip mobility drills</h3><button class="btn ghost sm" data-l="pick-cancel">Close</button></div>
+    ${coachGroups().map(([coach, list]) => `<div class="section" style="gap:6px"><b>${esc(coach)}</b>${list.length ? `<div class="pick">${list.map((r) => `<button data-l="pick-coach" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><span class="small muted">${esc([r.sets ? r.sets + " sets" : "", r.dose].filter(Boolean).join(" · ") || "Coach drill")}</span></button>`).join("")}</div>` : `<p class="small muted">No drills from ${esc(coach)} yet. Add one below.</p>`}</div>`).join("")}
+    <div class="section" style="gap:6px"><b>${GENERAL_SRC}</b><div class="pick">${general.map(([t, k]) => `<button data-l="pick-one" data-t="${k}"><b>${esc(t.name)}</b><span class="small muted">${esc(t.dose)} · ${esc(t.how)}</span></button>`).join("")}</div></div>
+    <h3>Add a drill from a coach</h3>
+    <div class="form"><label class="field"><span>Drill name</span><input id="cn-name" placeholder="As the coach names it"></label>
+      <label class="field"><span>Coach</span><input id="cn-coach" list="coach-names" placeholder="e.g. ${esc(PRIMARY_COACHES[1].name)}">${coachOptions()}</label>
+      <label class="field"><span>Sets</span><input id="cn-sets" type="number" min="1" value="3"></label>
+      <label class="field"><span>Reps / time per set</span><input id="cn-dose" placeholder="e.g. 8 per side"></label>
+      <label class="field full"><span>Video link (optional)</span><input id="cn-link" placeholder="https://…" inputmode="url"></label></div>
+    <button class="btn" data-l="pick-coach-new">Save to library and add</button></div>`;
+}
+function openMobilityLibrary() {
+  openSheet((el) => {
+    const routine = new Set(routineNames());
+    const star = (name) => `<button class="btn ghost sm" data-m="star" data-name="${esc(name)}" aria-pressed="${routine.has(name)}" aria-label="${routine.has(name) ? "Remove from" : "Add to"} my routine" style="color:var(--star);font-size:18px">${routine.has(name) ? "★" : "☆"}</button>`;
+    const row = (t, extra = "") => `<div class="item" style="cursor:default;align-items:flex-start">
+      <span class="grow" style="white-space:normal"><span class="title" style="white-space:normal">${esc(t.name)}</span>
+      <span class="sub" style="white-space:normal">${esc([t.reps && t.metric === "sets" ? `${t.reps} sets` : "", t.dose].filter(Boolean).join(" · "))}</span>
+      ${t.how ? `<span class="small" style="display:block;margin-top:4px">${esc(t.how)}</span>` : ""}
+      ${t.link ? `<a class="small" href="${esc(t.link)}" target="_blank" rel="noopener">Watch ↗</a>` : ""}${extra}</span>${star(t.name)}</div>`;
+    el.innerHTML = sheetFrame("Hip mobility library", "", `
+      <p class="small">Your primary sources are <b>${PRIMARY_COACHES.map((c) => esc(c.name)).join("</b>, <b>")}</b>. Add their drills from their videos or programs: the name they use, sets and reps, the cues, and a link to the video. Star drills to build your hip routine, which loads automatically when you start a Mobility session.</p>
+      <p class="notice">${routine.size ? `Your routine: ${[...routine].map(esc).join(" · ")}` : "No routine yet. Tap ☆ on any drill to add it."}</p>
+      ${coachGroups().map(([coach, list]) => { const m = coachMeta(coach); return `<div class="section"><div class="spread"><div><h3>${esc(coach)}${m ? " · primary" : ""}</h3>${m?.note || m?.link ? `<span class="small muted">${esc(m.note || "")}${m.link ? ` <a href="${esc(m.link)}" target="_blank" rel="noopener">Channel ↗</a>` : ""}</span>` : ""}</div><button class="btn sm" data-m="add" data-coach="${esc(coach)}">Add drill</button></div>
+        ${list.length ? `<div class="list">${list.map((r) => row(coachTemplate(r), ` <button class="btn ghost sm" data-m="edit" data-id="${esc(r.id)}">Edit</button>`)).join("")}</div>` : `<p class="small muted">No drills from ${esc(coach)} yet.</p>`}</div>`; }).join("")}
+      <div class="section"><div class="spread"><h3>Another coach</h3><button class="btn sm" data-m="add" data-coach="">Add drill</button></div></div>
+      <div class="section"><h3>${GENERAL_SRC}</h3><p class="small muted">Standard golf hip mobility exercises to start with. These are not from your primary coaches.</p><div class="list">${DRILLS.filter((d) => d.cat === "mobility").map((t) => row(t)).join("")}</div></div>
+      <p class="tiny muted">Move within a pain-free range. If a drill causes pain, stop and check with a physical therapist.</p>`);
+    el.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-m]"); if (!b) return;
+      if (b.dataset.m === "star") { const name = b.dataset.name; const names = routineNames().filter((n) => n !== name); if (!routine.has(name)) names.push(name); await setRoutine(names); closeSheet(); openMobilityLibrary(); }
+      if (b.dataset.m === "add") openCoachDrill(null, b.dataset.coach);
+      if (b.dataset.m === "edit") openCoachDrill(b.dataset.id);
+    });
+  });
+}
+function openCoachDrill(id, coach = "") {
+  const ex = id ? coachDrills().find((r) => r.id === id) : null;
+  const r = ex ? { ...ex } : { id: newId("mobdrill"), kind: "mobdrill", date: new Date().toISOString(), name: "", coach, link: "", sets: 3, dose: "", how: "" };
+  openSheet((el) => {
+    el.innerHTML = sheetFrame(ex ? "Edit drill" : "Add coach drill", `<button class="btn primary sm" data-k="save">Save</button>`, `
+      <div class="form">
+        <label class="field full"><span>Drill name</span><input id="cd-name" value="${esc(r.name)}" placeholder="As the coach names it"></label>
+        <label class="field"><span>Coach</span><input id="cd-coach" list="coach-names" value="${esc(r.coach)}">${coachOptions()}</label>
+        <label class="field"><span>Sets</span><input id="cd-sets" type="number" min="1" value="${r.sets || 3}"></label>
+        <label class="field full"><span>Reps / time per set</span><input id="cd-dose" value="${esc(r.dose)}" placeholder="e.g. 8 per side, or 30 s hold"></label>
+        <label class="field full"><span>Cues (in the coach's words)</span><textarea id="cd-how">${esc(r.how)}</textarea></label>
+        <label class="field full"><span>Video link</span><input id="cd-link" value="${esc(r.link)}" placeholder="https://… (YouTube, Instagram, program page)" inputmode="url"></label>
+      </div>
+      ${ex ? `<div class="row"><button class="btn danger" data-k="del">Delete drill</button></div>` : ""}`);
+    el.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-k]"); if (!b) return;
+      if (b.dataset.k === "save") {
+        const oldName = r.name;
+        r.name = $("#cd-name", el).value.trim(); r.coach = $("#cd-coach", el).value.trim();
+        if (!r.name || !r.coach) { toast("Add the drill name and the coach."); return; }
+        r.sets = Math.max(1, +$("#cd-sets", el).value || 3); r.dose = $("#cd-dose", el).value.trim(); r.how = $("#cd-how", el).value.trim(); r.link = $("#cd-link", el).value.trim();
+        if (ex && oldName !== r.name && routineNames().includes(oldName)) await setRoutine(routineNames().map((n) => (n === oldName ? r.name : n)));
+        await saveRec(r); closeSheet(); closeSheet(); openMobilityLibrary(); toast("Drill saved.");
+      }
+      if (b.dataset.k === "del") {
+        if (b.dataset.armed) { await removeRec(ex); if (routineNames().includes(ex.name)) await setRoutine(routineNames().filter((n) => n !== ex.name)); closeSheet(); closeSheet(); openMobilityLibrary(); toast("Drill deleted."); }
+        else { b.dataset.armed = "1"; b.textContent = "Tap again to delete"; }
+      }
+    });
+  });
 }
 function openSession(id) {
   openSheet((el) => {
@@ -789,13 +926,14 @@ function openSession(id) {
 }
 function openLibrary() {
   openSheet((el) => {
-    el.innerHTML = sheetFrame("Drill library", "", CAT_KEYS.map((c) => `<div class="section"><h3>${CATS[c].title}</h3><div class="list">${DRILLS.filter((d) => d.cat === c).map((d) => `
+    el.innerHTML = sheetFrame("Drill library", "", CAT_KEYS.filter((c) => c !== "mobility").map((c) => `<div class="section"><h3>${CATS[c].title}</h3><div class="list">${DRILLS.filter((d) => d.cat === c).map((d) => `
       <details class="item" style="display:block;cursor:default"><summary style="cursor:pointer"><b>${esc(d.name)}</b></summary>
         <p class="small" style="margin-top:6px">${esc(d.how)}</p>
-        <p class="small muted">${esc(METRICS[d.metric].title)} · ${d.reps} reps · Goal: ${goalText(d)}</p></details>`).join("")}</div></div>`).join(""));
+        <p class="small muted">${esc(METRICS[d.metric].title)} · ${d.reps} reps · Goal: ${goalText(d)}</p></details>`).join("")}</div></div>`).join("") + `<button class="btn" data-l="mob">Hip mobility library</button>`);
+    el.addEventListener("click", (e) => { if (e.target.closest("[data-l=mob]")) { closeSheet(); openMobilityLibrary(); } });
   });
 }
-const goalText = (d) => ({ makes: `${d.goal}%+`, points: `${d.goal}+ pts`, strokes: `${d.goal} or fewer`, proximity: `under ${d.goal} ft` }[d.metric]);
+const goalText = (d) => ({ makes: `${d.goal}%+`, points: `${d.goal}+ pts`, strokes: `${d.goal} or fewer`, proximity: `under ${d.goal} ft`, sets: "every set", degrees: `${d.goal}°+ each hip` }[d.metric]);
 
 // ---------------------------------------------------------------- SWING
 function swingTitle(w) { const p = [w.club, w.angle && w.angle !== "other" ? ANGLES[w.angle] : null].filter(Boolean); return p.length ? p.join(" · ") : "Swing"; }
@@ -1298,7 +1436,7 @@ function openImport() {
 
 // ---------------------------------------------------------------- PROGRESS
 VIEWS_progress = function () {
-  const scopes = [["overall", "Overall"], ["range", "Range"], ["shortGame", "Short Game"], ["putting", "Putting"], ["rounds", "Rounds"]];
+  const scopes = [["overall", "Overall"], ["range", "Range"], ["shortGame", "Short Game"], ["putting", "Putting"], ["mobility", "Mobility"], ["rounds", "Rounds"]];
   const head = `<div class="chips">${scopes.map(([k, t]) => `<button class="chip" data-act="scope" data-k="${k}" aria-pressed="${ui.scope === k}">${t}</button>`).join("")}</div>`;
   let body = "";
   if (ui.scope === "overall") body = overallView();
@@ -1319,7 +1457,7 @@ function overallView() {
   const hc = h.length >= 2 ? `${h[h.length - 1].index - h[0].index > 0 ? "+" : ""}${(h[h.length - 1].index - h[0].index).toFixed(1)} since ${fmtDate(h[0].date, { month: "short", year: "numeric" })}` : "";
   const streak = streakDays(S.session.map((s) => s.date));
   const hrs = (m) => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`);
-  const makeTrend = (cat) => trend(S.session.filter((s) => s.cat === cat).slice().reverse().map((s) => {
+  const makeTrend = (cat) => cat === "mobility" ? trend(hipChecks().map((h) => average([h.lead, h.trail].filter(Boolean))), true) : trend(S.session.filter((s) => s.cat === cat).slice().reverse().map((s) => {
     const mk = (s.drills || []).filter((d) => d.metric === "makes"); const att = mk.reduce((a, d) => a + d.attempts, 0);
     return att ? mk.reduce((a, d) => a + d.successes, 0) / att : null;
   }).filter((v) => v != null), true);
@@ -1343,13 +1481,26 @@ function overallView() {
   <div class="card"><h3>Skill trends</h3>
     ${CAT_KEYS.map((c) => `<div class="spread"><span class="row"><i class="dot" style="background:${CATS[c].color}"></i>${CATS[c].title}</span>${trendHTML(makeTrend(c))}</div>`).join("")}
     <div class="spread"><span>Scoring</span>${trendHTML(trend(scores, false))}</div>
-    <p class="tiny muted">Practice trends compare make % on make/miss drills over your last 5 sessions with the 5 before.</p>
+    <p class="tiny muted">Practice trends compare make % on make/miss drills over your last 5 sessions with the 5 before. Mobility compares your hip rotation checks.</p>
   </div>`;
+}
+function hipChecks() {
+  return S.session.flatMap((s) => (s.drills || []).filter((d) => d.metric === "degrees" && (d.value || d.value2)).map((d) => ({ t: new Date(s.date), lead: Number(d.value) || null, trail: Number(d.value2) || null }))).sort((a, b) => a.t - b.t);
+}
+function hipCard() {
+  const hc = hipChecks();
+  const lead = hc.filter((h) => h.lead).map((h) => ({ t: h.t, v: h.lead })), trail = hc.filter((h) => h.trail).map((h) => ({ t: h.t, v: h.trail }));
+  const last = hc[hc.length - 1];
+  if (!hc.length) return `<div class="card"><h3>Hip rotation</h3><p class="muted small">Add a Hip Rotation Check to a Mobility session to chart your lead and trail hip internal rotation against the ${HIP_TARGET}° target.</p></div>`;
+  return `<div class="card"><div class="spread"><h3>Hip internal rotation</h3><div class="legend"><span><i class="dot" style="background:var(--s1)"></i>Lead hip</span><span><i class="dot" style="background:var(--s2)"></i>Trail hip</span></div></div>
+    ${lineChart({ points: lead.length ? lead : trail, color: lead.length ? "var(--s1)" : "var(--s2)", name: lead.length ? "Lead hip" : "Trail hip", extra: lead.length && trail.length ? [{ points: trail, color: "var(--s2)", name: "Trail hip" }] : [], goal: HIP_TARGET, goalLabel: "Target", fmt: (v) => `${Math.round(v)}°` })}
+    <div class="spread small"><span>Latest: lead <b class="num">${last.lead ? last.lead + "°" : "—"}</b> · trail <b class="num">${last.trail ? last.trail + "°" : "—"}</b></span>${trendHTML(trend(hc.map((h) => average([h.lead, h.trail].filter(Boolean))), true))}</div>
+    <p class="tiny muted">Seated hip internal rotation. About ${HIP_TARGET}° per side is the benchmark golf physical therapists use; a big gap between the hips is worth showing your coach.</p></div>`;
 }
 function categoryProgress(cat) {
   const sessions = S.session.filter((s) => s.cat === cat);
   if (!sessions.length) return `<div class="empty"><p><b>No ${CATS[cat].title.toLowerCase()} sessions yet.</b></p><p class="muted small">Log one from the Practice tab to chart it here.</p></div>`;
-  const used = new Set(sessions.flatMap((s) => (s.drills || []).map((d) => d.name)));
+  const used = new Set(sessions.flatMap((s) => (s.drills || []).filter((d) => d.metric !== "degrees").map((d) => d.name)));
   const names = DRILLS.filter((d) => d.cat === cat && used.has(d.name)).map((d) => d.name).concat([...used].filter((n) => !DRILLS.some((d) => d.name === n && d.cat === cat)).sort());
   const pick = names.includes(ui.drillPick[cat]) ? ui.drillPick[cat] : names[0];
   const totalMin = sessions.reduce((a, s) => a + (+s.durationMinutes || 0), 0);
@@ -1358,18 +1509,21 @@ function categoryProgress(cat) {
     const results = sessions.flatMap((s) => (s.drills || []).filter((d) => d.name === pick).map((d) => ({ t: new Date(s.date), d }))).sort((a, b) => a.t - b.t);
     const metric = results.length ? results[results.length - 1].d.metric : "makes";
     const pts = results.map(({ t, d }) => ({ t, v: drillValue(d) })).filter((p) => p.v != null);
-    const fmt = (v) => metric === "makes" ? `${Math.round(v)}%` : metric === "proximity" ? `${fmtN(v)} ft` : fmtN(v);
+    const fmt = (v) => metric === "makes" ? `${Math.round(v)}%` : metric === "sets" ? `${Math.round(v)}% of sets` : metric === "proximity" ? `${fmtN(v)} ft` : fmtN(v);
     const tmpl = drillTemplate(pick);
     const best = pts.length ? (METRICS[metric].higher ? Math.max(...pts.map((p) => p.v)) : Math.min(...pts.map((p) => p.v))) : null;
-    chart = pts.length ? `${lineChart({ points: pts, smooth: movingAverage(pts, 3), goal: tmpl?.goal, color: CATS[cat].color, fmt, zero: metric === "makes", name: METRICS[metric].short })}
+    chart = pts.length ? `${lineChart({ points: pts, smooth: movingAverage(pts, 3), goal: tmpl?.goal, color: CATS[cat].color, fmt, zero: metric === "makes" || metric === "sets", name: METRICS[metric].short })}
       <div class="spread small"><span>Best: <b class="num">${fmt(best)}</b>${tmpl ? ` · Goal: ${goalText(tmpl)}` : ""}</span>${trendHTML(trend(pts.map((p) => p.v), METRICS[metric].higher))}</div>
       <p class="tiny muted">Dots are single sessions; the line is a 3-session average.</p>` : `<p class="muted small">No scored results yet.</p>`;
   }
+  const last4 = sessions.filter((s) => new Date(s.date) >= Date.now() - 28 * DAY).length;
   return `<div class="tiles">
     ${tile("Sessions", sessions.length)}${tile("Total time", `${Math.floor(totalMin / 60)}h ${totalMin % 60}m`)}
+    ${cat === "mobility" ? tile("Per week, last 4 weeks", fmtN(last4 / 4)) : ""}
     ${cat === "range" ? tile("Balls hit", sessions.reduce((a, s) => a + (+s.ballsHit || 0), 0).toLocaleString()) : ""}
     ${tile("Avg. rating", fmtN(average(sessions.map((s) => s.rating || 0))) + "★", "", "var(--star)")}
   </div>
+  ${cat === "mobility" ? hipCard() : ""}
   <div class="card"><div class="spread"><h3>${pick ? esc(pick) : "Drills"}</h3>
     ${names.length > 1 ? `<select class="inp" style="width:auto" data-change="drill-pick" data-cat="${cat}" aria-label="Choose drill">${names.map((n) => `<option ${n === pick ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>` : ""}</div>
     ${chart}</div>`;
@@ -1411,22 +1565,27 @@ function lineChart(o) {
   const id = "c" + ++chartSeq, W = 640, H = 220, m = { l: 44, r: 16, t: 14, b: 26 };
   const pts = o.points; const ts = pts.map((p) => +p.t);
   let x0 = Math.min(...ts), x1 = Math.max(...ts); if (x0 === x1) { x0 -= 3 * DAY; x1 += 3 * DAY; }
-  const vals = pts.map((p) => p.v).concat(o.goal != null ? [o.goal] : []);
+  const extra = o.extra || [];
+  for (const s2 of extra) for (const p of s2.points) { x0 = Math.min(x0, +p.t); x1 = Math.max(x1, +p.t); }
+  const vals = pts.map((p) => p.v).concat(extra.flatMap((s2) => s2.points.map((p) => p.v)), o.goal != null ? [o.goal] : []);
   let y0 = Math.min(...vals), y1 = Math.max(...vals); if (o.zero) y0 = Math.min(0, y0);
   const ticks = niceTicks(y0, y1, 4); y0 = ticks[0]; y1 = ticks[ticks.length - 1];
   const X = (t) => m.l + ((t - x0) / (x1 - x0)) * (W - m.l - m.r), Y = (v) => H - m.b - ((v - y0) / (y1 - y0 || 1)) * (H - m.t - m.b);
   const line = (o.smooth || pts).map((p, i) => `${i ? "L" : "M"}${X(+p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("");
   const xl = [pts[0], pts[Math.floor(pts.length / 2)], pts[pts.length - 1]].filter((p, i, a) => a.indexOf(p) === i);
-  CHARTS[id] = { kind: "line", pts: pts.map((p) => ({ x: X(+p.t), y: Y(p.v), text: `${fmtDate(p.t, { month: "short", day: "numeric" })}${p.label ? " · " + p.label : ""} · ${o.fmt(p.v)}` })), W, H, color: o.color };
+  const tipFor = (p, nm) => `${fmtDate(p.t, { month: "short", day: "numeric" })}${p.label ? " · " + p.label : ""} · ${nm ? nm + " " : ""}${o.fmt(p.v)}`;
+  CHARTS[id] = { kind: "line", pts: pts.map((p) => ({ x: X(+p.t), y: Y(p.v), text: tipFor(p, extra.length ? o.name : "") })).concat(extra.flatMap((s2) => s2.points.map((p) => ({ x: X(+p.t), y: Y(p.v), text: tipFor(p, s2.name) })))), W, H, color: o.color };
+  const extraMarks = extra.map((s2) => `<path d="${s2.points.map((p, i) => `${i ? "L" : "M"}${X(+p.t).toFixed(1)},${Y(p.v).toFixed(1)}`).join("")}" fill="none" stroke="${s2.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${s2.points.map((p) => `<circle cx="${X(+p.t)}" cy="${Y(p.v)}" r="4" fill="${s2.color}" stroke="var(--chart-bg)" stroke-width="2"/>`).join("")}`).join("");
   return `<div class="chart" data-chart="${id}"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.name)} over time">
     ${ticks.map((t) => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="11" fill="var(--ink-3)">${esc(o.fmt(t))}</text>`).join("")}
     ${xl.map((p, i) => `<text x="${X(+p.t)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === xl.length - 1 ? "end" : "middle"}" font-size="11" fill="var(--ink-3)">${esc(fmtDate(p.t, { month: "short", day: "numeric" }))}</text>`).join("")}
-    ${o.goal != null ? `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(o.goal)}" y2="${Y(o.goal)}" stroke="var(--ink-3)" stroke-dasharray="5 5" stroke-width="1.5"/><text x="${W - m.r}" y="${Y(o.goal) - 6}" text-anchor="end" font-size="11" fill="var(--ink-2)">Goal ${esc(o.fmt(o.goal))}</text>` : ""}
+    ${o.goal != null ? `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(o.goal)}" y2="${Y(o.goal)}" stroke="var(--ink-3)" stroke-dasharray="5 5" stroke-width="1.5"/><text x="${W - m.r}" y="${Y(o.goal) - 6}" text-anchor="end" font-size="11" fill="var(--ink-2)">${esc(o.goalLabel || "Goal")} ${esc(o.fmt(o.goal))}</text>` : ""}
+    ${extraMarks}
     <path d="${line}" fill="none" stroke="${o.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
     ${pts.map((p) => `<circle cx="${X(+p.t)}" cy="${Y(p.v)}" r="4" fill="${o.color}" stroke="var(--chart-bg)" stroke-width="2" opacity="${o.smooth ? 0.55 : 1}"/>`).join("")}
-    <circle class="hl" r="6" fill="${o.color}" stroke="var(--chart-bg)" stroke-width="2" visibility="hidden"/>
+    <circle class="hl" r="6" fill="${extra.length ? "var(--ink)" : o.color}" stroke="var(--chart-bg)" stroke-width="2" visibility="hidden"/>
     <rect class="hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent"/>
-  </svg></div>${dataTable(["Date", o.name], pts.map((p) => [fmtDate(p.t), o.fmt(p.v)]))}`;
+  </svg></div>${extra.length ? dataTable(["Date", "Series", "Value"], pts.map((p) => [fmtDate(p.t), o.name, o.fmt(p.v)]).concat(extra.flatMap((s2) => s2.points.map((p) => [fmtDate(p.t), s2.name, o.fmt(p.v)])))) : dataTable(["Date", o.name], pts.map((p) => [fmtDate(p.t), o.fmt(p.v)]))}`;
 }
 function barChart(rows, o) {
   const id = "c" + ++chartSeq, W = 640, H = 200, m = { l: 40, r: 8, t: 10, b: 26 };
@@ -1506,6 +1665,7 @@ const ACTIONS = {
   "open-session": (a) => openSession(a.dataset.id),
   "practice-filter": (a) => { ui.practiceFilter = a.dataset.k; render(); },
   "drill-library": openLibrary,
+  "mobility-library": openMobilityLibrary,
   "swing-mode": (a) => { ui.swingMode = a.dataset.k; render(); },
   "open-swing": (a) => openSwing(a.dataset.id),
   "add-link": openAddLink,

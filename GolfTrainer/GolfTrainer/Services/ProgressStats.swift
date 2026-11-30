@@ -99,3 +99,29 @@ enum ProgressStats {
         return out
     }
 }
+
+/// One hip rotation check: lead and trail hip internal rotation in degrees.
+struct HipCheck: Identifiable, Equatable {
+    var date: Date
+    var lead: Double?
+    var trail: Double?
+    var id: Double { date.timeIntervalSince1970 }
+
+    var average: Double? {
+        let sides = [lead, trail].compactMap { $0 }
+        return sides.isEmpty ? nil : sides.reduce(0, +) / Double(sides.count)
+    }
+
+    /// Lead minus trail; a big gap is worth showing a coach.
+    var gap: Double? {
+        guard let lead, let trail else { return nil }
+        return lead - trail
+    }
+}
+
+enum HipStats {
+    /// Improving when the average of both hips is rising.
+    static func trend(_ checks: [HipCheck]) -> Trend {
+        ProgressStats.trend(checks.sorted { $0.date < $1.date }.compactMap(\.average), higherIsBetter: true)
+    }
+}

@@ -4,6 +4,7 @@ enum PracticeCategory: String, CaseIterable, Identifiable, Codable {
     case range
     case shortGame
     case putting
+    case mobility
 
     var id: String { rawValue }
 
@@ -12,6 +13,7 @@ enum PracticeCategory: String, CaseIterable, Identifiable, Codable {
         case .range: return "Range"
         case .shortGame: return "Short Game"
         case .putting: return "Putting"
+        case .mobility: return "Mobility"
         }
     }
 
@@ -20,6 +22,7 @@ enum PracticeCategory: String, CaseIterable, Identifiable, Codable {
         case .range: return "figure.golf"
         case .shortGame: return "flag.fill"
         case .putting: return "target"
+        case .mobility: return "figure.flexibility"
         }
     }
 
@@ -28,6 +31,7 @@ enum PracticeCategory: String, CaseIterable, Identifiable, Codable {
         case .range: return .green
         case .shortGame: return .orange
         case .putting: return .blue
+        case .mobility: return Color(red: 0.93, green: 0.63, blue: 0.0)
         }
     }
 }
@@ -42,6 +46,10 @@ enum DrillMetric: String, CaseIterable, Identifiable, Codable {
     case strokes
     /// Average distance from the target in feet, where lower is better.
     case proximity
+    /// Sets completed out of sets planned (mobility work).
+    case sets
+    /// Hip internal rotation in degrees: `value` is the lead hip, `value2` the trail hip.
+    case degrees
 
     var id: String { rawValue }
 
@@ -51,6 +59,8 @@ enum DrillMetric: String, CaseIterable, Identifiable, Codable {
         case .points: return "Points (higher is better)"
         case .strokes: return "Strokes (lower is better)"
         case .proximity: return "Avg. proximity in ft (lower is better)"
+        case .sets: return "Sets completed"
+        case .degrees: return "Hip rotation in degrees (lead and trail)"
         }
     }
 
@@ -60,12 +70,14 @@ enum DrillMetric: String, CaseIterable, Identifiable, Codable {
         case .points: return "Points"
         case .strokes: return "Strokes"
         case .proximity: return "Avg ft"
+        case .sets: return "% of sets"
+        case .degrees: return "Degrees"
         }
     }
 
     var higherIsBetter: Bool {
         switch self {
-        case .makes, .points: return true
+        case .makes, .points, .sets, .degrees: return true
         case .strokes, .proximity: return false
         }
     }
