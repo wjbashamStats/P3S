@@ -46,14 +46,23 @@ final class DrillResult {
     var value2: Double = 0
     /// Reps or time per set for mobility drills, e.g. "8 per side".
     var dose: String = ""
+    /// Lifting tempo, e.g. "4-0-1-0" (lowering, bottom pause, lifting, top pause).
+    var tempo: String = ""
+    var restSeconds: Int = 0
+    /// Paired-set label such as "A1".
+    var pair: String = ""
     var notes: String = ""
     var order: Int = 0
     var session: PracticeSession?
 
     init(drillName: String, metric: DrillMetric, attempts: Int, successes: Int,
-         value: Double, notes: String = "", order: Int = 0, value2: Double = 0, dose: String = "") {
+         value: Double, notes: String = "", order: Int = 0, value2: Double = 0, dose: String = "",
+         tempo: String = "", restSeconds: Int = 0, pair: String = "") {
         self.value2 = value2
         self.dose = dose
+        self.tempo = tempo
+        self.restSeconds = restSeconds
+        self.pair = pair
         self.drillName = drillName
         self.metricRaw = metric.rawValue
         self.attempts = attempts
@@ -75,7 +84,7 @@ final class DrillResult {
 
     var summary: String {
         DrillScoring.summary(metric: metric, attempts: attempts, successes: successes, value: value,
-                             value2: value2, dose: dose)
+                             value2: value2, dose: dose, unit: WeightUnit.current)
     }
 }
 
@@ -154,6 +163,11 @@ enum DrillScoring {
         case .degrees:
             let sides = [value, value2].filter { $0 > 0 }
             return sides.isEmpty ? nil : sides.reduce(0, +) / Double(sides.count)
+        case .lift:
+            // Weight when loaded; total reps for bodyweight work.
+            if value > 0 { return value }
+            let reps = Double(successes) * value2
+            return reps > 0 ? reps : nil
         case .makes, .sets:
             guard attempts > 0 else { return nil }
             return Double(successes) / Double(attempts) * 100
@@ -163,13 +177,17 @@ enum DrillScoring {
     }
 
     static func summary(metric: DrillMetric, attempts: Int, successes: Int, value: Double,
-                        value2: Double = 0, dose: String = "") -> String {
+                        value2: Double = 0, dose: String = "", unit: String = "lb") -> String {
         func deg(_ v: Double) -> String { v > 0 ? "\(Int(v.rounded()))°" : "—" }
         switch metric {
         case .sets:
             return "\(successes)/\(attempts) sets" + (dose.isEmpty ? "" : " · \(dose)")
         case .degrees:
             return "Lead \(deg(value)) · Trail \(deg(value2))"
+        case .lift:
+            let reps = value2 > 0 ? "\(Int(value2))" : "—"
+            let load = value > 0 ? "\(value.formatted(.number.precision(.fractionLength(0...1)))) \(unit)" : "BW"
+            return "\(successes)/\(attempts) × \(reps) @ \(load)"
         case .makes:
             guard attempts > 0 else { return "0/0" }
             let pct = Int((Double(successes) / Double(attempts) * 100).rounded())

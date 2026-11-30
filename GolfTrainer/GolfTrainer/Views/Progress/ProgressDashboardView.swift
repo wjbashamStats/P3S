@@ -3,7 +3,7 @@ import SwiftData
 import Charts
 
 enum ProgressScope: String, CaseIterable, Identifiable {
-    case overall, range, shortGame, putting, mobility, rounds
+    case overall, range, shortGame, putting, mobility, strength, rounds
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -12,6 +12,7 @@ enum ProgressScope: String, CaseIterable, Identifiable {
         case .shortGame: return "Short"
         case .putting: return "Putting"
         case .mobility: return "Mobility"
+        case .strength: return "Strength"
         case .rounds: return "Rounds"
         }
     }
@@ -21,6 +22,7 @@ enum ProgressScope: String, CaseIterable, Identifiable {
         case .shortGame: return .shortGame
         case .putting: return .putting
         case .mobility: return .mobility
+        case .strength: return .strength
         default: return nil
         }
     }
@@ -57,7 +59,7 @@ struct ProgressDashboardView: View {
                                             swings: swings, lessons: lessons)
                     case .rounds:
                         RoundsProgressView(rounds: rounds, handicaps: handicaps)
-                    case .range, .shortGame, .putting, .mobility:
+                    case .range, .shortGame, .putting, .mobility, .strength:
                         if let category = scope.category {
                             CategoryProgressView(category: category,
                                                  sessions: sessions.filter { $0.category == category })
@@ -121,6 +123,7 @@ struct OverallProgressView: View {
                     PracticeCategory.shortGame.title: PracticeCategory.shortGame.color,
                     PracticeCategory.putting.title: PracticeCategory.putting.color,
                     PracticeCategory.mobility.title: PracticeCategory.mobility.color,
+                    PracticeCategory.strength.title: PracticeCategory.strength.color,
                 ])
                 .frame(height: 200)
             }
@@ -165,7 +168,7 @@ struct OverallProgressView: View {
                         TrendBadge(trend: ProgressStats.trend(scores18, higherIsBetter: false)).font(.subheadline)
                     }
                 }
-                Text("Practice trends compare make % on make/miss drills over your last 5 sessions with the 5 before. Mobility compares your hip rotation checks.")
+                Text("Practice trends compare make % on make/miss drills over your last 5 sessions with the 5 before. Mobility compares your hip rotation checks; Strength compares training volume.")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }
@@ -183,6 +186,10 @@ struct OverallProgressView: View {
     private func makeRateTrend(for category: PracticeCategory) -> Trend {
         if category == .mobility {
             return HipStats.trend(HipStats.checks(in: sessions))
+        }
+        if category == .strength {
+            let volumes = sessions.filter { $0.category == .strength }.map(\.liftVolume).filter { $0 > 0 }
+            return ProgressStats.trend(volumes, higherIsBetter: true)
         }
         let rates: [Double] = sessions.filter { $0.category == category }.compactMap { s in
             let makes = s.drills.filter { $0.metric == .makes }
@@ -211,7 +218,10 @@ struct CategoryProgressView: View {
         // Library order first, then custom drills alphabetically.
         let library = DrillLibrary.drills(for: category).map(\.name).filter(used.contains)
         let custom = used.subtracting(library).sorted()
-        return library + custom
+        guard category == .strength else { return library + custom }
+        // Most-logged lifts first, so the chart opens on a main lift.
+        let counts = Dictionary(sessions.flatMap { $0.drills.map(\.drillName) }.map { ($0, 1) }, uniquingKeysWith: +)
+        return (library + custom).sorted { (counts[$0] ?? 0) > (counts[$1] ?? 0) }
     }
 
     var body: some View {
@@ -228,7 +238,13 @@ struct CategoryProgressView: View {
                     StatTile(title: "Balls hit", value: "\(sessions.compactMap(\.ballsHit).reduce(0, +))",
                              tint: category.color)
                 }
-                if category == .mobility {
+                if category == .strength {
+                    StatTile(title: "Volume (4 wks)",
+                             value: Int(sessions.filter { $0.date > .now.addingTimeInterval(-28 * 86_400) }
+                                .reduce(0) { $0 + $1.liftVolume }).formatted(),
+                             caption: "\(WeightUnit.current) lifted", tint: category.color)
+                }
+                if category == .mobility || category == .strength {
                     StatTile(title: "Per week (4 wks)",
                              value: (Double(sessions.filter { $0.date > .now.addingTimeInterval(-28 * 86_400) }.count) / 4)
                                 .formatted(.number.precision(.fractionLength(0...1))),
@@ -322,6 +338,7 @@ struct DrillProgressChart: View {
         case .proximity: return "\(v.formatted(.number.precision(.fractionLength(0...1)))) ft"
         case .sets: return "\(Int(v.rounded()))% of sets"
         case .degrees: return "\(Int(v.rounded()))°"
+        case .lift: return "\(v.formatted(.number.precision(.fractionLength(0...1)))) \(WeightUnit.current)"
         }
     }
 }
@@ -505,5 +522,13 @@ struct HipRotationCard: View {
                     .foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+extension PracticeSession {
+    /// Sets done × reps × weight across loaded lifts.
+    var liftVolume: Double {
+        drills.filter { $0.metric == .lift }
+            .reduce(0) { $0 + StrengthStats.volume(sets: $1.successes, reps: $1.value2, weight: $1.value) }
     }
 }

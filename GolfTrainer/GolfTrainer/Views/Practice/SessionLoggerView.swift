@@ -11,6 +11,13 @@ struct DraftDrill: Identifiable, Equatable {
     var value: Double = 0
     var value2: Double = 0
     var dose: String = ""
+    var tempo: String = ""
+    var restSeconds: Int = 0
+    var pair: String = ""
+    /// Draft only: last time's result and the suggested weight.
+    var hint: String = ""
+    /// Draft only: when the current rest period ends.
+    var restEnd: Date?
     var notes: String = ""
     var targetAttempts: Int
     /// Make/miss taps from this editing session (true = make), so Undo reverses the last tap exactly.
@@ -38,12 +45,40 @@ struct DraftDrill: Identifiable, Equatable {
 
     mutating func undoSet() {
         successes = max(0, successes - 1)
+        restEnd = nil
+    }
+
+    /// Marks a lift set done and starts the rest timer if more sets remain.
+    mutating func completeLiftSet(now: Date = .now) {
+        completeSet()
+        restEnd = restSeconds > 0 && successes < attempts ? now.addingTimeInterval(TimeInterval(restSeconds)) : nil
+    }
+
+    /// Applies a workout item's overrides (sets, reps, tempo, rest, pair label).
+    mutating func apply(_ item: Workout.Item) {
+        if let sets = item.sets { attempts = metric == .makes ? 0 : sets; targetAttempts = sets }
+        if let reps = item.repsPerSet { value2 = Double(reps) }
+        if let tempo = item.tempo { self.tempo = tempo }
+        if let rest = item.rest { restSeconds = rest }
+        pair = item.pair
+    }
+
+    /// Prefills weight from the last logged result for this lift.
+    mutating func prefill(from last: DrillResult?, unit: String) {
+        guard metric == .lift, let last else { return }
+        let done = last.attempts > 0 && last.successes >= last.attempts
+        value = LiftProgression.suggestedWeight(lastWeight: last.value, completedAllSets: done, unit: unit)
+        hint = LiftProgression.hint(lastWeight: last.value, lastSuccesses: last.successes,
+                                    lastAttempts: last.attempts, lastReps: last.value2, unit: unit)
     }
 
     init(template: DrillTemplate) {
         name = template.name
         metric = template.metric
         dose = template.dose
+        value2 = Double(template.repsPerSet)
+        tempo = template.tempo
+        restSeconds = template.rest
         targetAttempts = template.defaultAttempts
         switch template.metric {
         case .makes: attempts = 0
@@ -60,6 +95,9 @@ struct DraftDrill: Identifiable, Equatable {
         value = result.value
         value2 = result.value2
         dose = result.dose
+        tempo = result.tempo
+        restSeconds = result.restSeconds
+        pair = result.pair
         notes = result.notes
         targetAttempts = DrillLibrary.template(named: result.drillName)?.defaultAttempts ?? result.attempts
     }
@@ -85,6 +123,8 @@ struct SessionLoggerView: View {
     @State private var showingPicker = false
     @State private var routineLoaded = false
     @Query private var coachDrills: [CoachDrill]
+    @Query(sort: \PracticeSession.date, order: .reverse) private var pastSessions: [PracticeSession]
+    @AppStorage(WeightUnit.key) private var unit = "lb"
 
     init(category: PracticeCategory) {
         self.existing = nil
@@ -189,7 +229,13 @@ struct SessionLoggerView: View {
             }
             .sheet(isPresented: $showingPicker) {
                 DrillPickerView(category: category) { template in
-                    drills.append(DraftDrill(template: template))
+                    drills.append(draft(for: template, item: nil))
+                } onPickWorkout: { workout in
+                    for item in workout.items where !drills.contains(where: { $0.name == item.drill }) {
+                        if let template = DrillLibrary.template(named: item.drill) {
+                            drills.append(draft(for: template, item: item))
+                        }
+                    }
                 }
             }
         }
@@ -204,6 +250,17 @@ struct SessionLoggerView: View {
     }
 
     @State private var routineMessage: String?
+
+    private func draft(for template: DrillTemplate, item: Workout.Item?) -> DraftDrill {
+        var d = DraftDrill(template: template)
+        if let item { d.apply(item) }
+        let last = pastSessions
+            .filter { $0.persistentModelID != existing?.persistentModelID }
+            .lazy.compactMap { $0.drills.first { $0.drillName == template.name && $0.metric == .lift } }
+            .first
+        d.prefill(from: last, unit: unit)
+        return d
+    }
 
     /// Adds every routine drill not already in the session. Returns how many were added.
     private func loadRoutine() -> Int {
@@ -242,7 +299,8 @@ struct SessionLoggerView: View {
         for (index, d) in drills.enumerated() {
             let result = DrillResult(drillName: d.name, metric: d.metric, attempts: d.attempts,
                                      successes: min(d.successes, d.attempts), value: d.value,
-                                     notes: d.notes, order: index, value2: d.value2, dose: d.dose)
+                                     notes: d.notes, order: index, value2: d.value2, dose: d.dose,
+                                     tempo: d.tempo, restSeconds: d.restSeconds, pair: d.pair)
             context.insert(result)
             result.session = session
         }
@@ -258,15 +316,22 @@ struct SessionLoggerView: View {
 struct DrillEntryView: View {
     @Binding var drill: DraftDrill
     @State private var showNotes = false
+    @AppStorage(WeightUnit.key) private var unit = "lb"
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
+                if !drill.pair.isEmpty {
+                    Text(drill.pair)
+                        .font(.caption.bold())
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Color.green.opacity(0.15), in: Capsule())
+                }
                 Text(drill.name).font(.headline)
                 Spacer()
                 Text(DrillScoring.summary(metric: drill.metric, attempts: drill.attempts,
                                           successes: drill.successes, value: drill.value,
-                                          value2: drill.value2, dose: drill.dose))
+                                          value2: drill.value2, dose: drill.dose, unit: unit))
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
@@ -290,6 +355,8 @@ struct DrillEntryView: View {
                 Stepper("Balls: \(drill.attempts)", value: $drill.attempts, in: 0...200)
             case .sets:
                 setsControls
+            case .lift:
+                liftControls
             case .degrees:
                 degreeField("Lead hip", value: $drill.value)
                 degreeField("Trail hip", value: $drill.value2)
@@ -319,6 +386,61 @@ struct DrillEntryView: View {
                 .multilineTextAlignment(.trailing)
                 .frame(maxWidth: 70)
             Text("°")
+        }
+    }
+
+    @ViewBuilder
+    private var liftControls: some View {
+        HStack {
+            Text("Weight (\(unit), 0 = bodyweight)")
+            Spacer()
+            TextField("0", value: $drill.value, format: .number.precision(.fractionLength(0...1)))
+                .keyboardType(.decimalPad)
+                .multilineTextAlignment(.trailing)
+                .frame(maxWidth: 80)
+        }
+        Stepper("Reps per set: \(Int(drill.value2))", value: $drill.value2, in: 0...100, step: 1)
+        HStack {
+            Text("Tempo")
+            Spacer()
+            TextField("e.g. 4-0-1-0", text: $drill.tempo)
+                .multilineTextAlignment(.trailing)
+        }
+        Stepper("Rest: \(drill.restSeconds) s", value: $drill.restSeconds, in: 0...600, step: 15)
+        ProgressView(value: Double(min(drill.successes, max(drill.attempts, 1))),
+                     total: Double(max(drill.attempts, 1)))
+        HStack(spacing: 12) {
+            Button {
+                drill.completeLiftSet()
+            } label: {
+                Label("Set done (\(drill.successes)/\(drill.attempts))", systemImage: "checkmark")
+                    .frame(maxWidth: .infinity, minHeight: 36)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.green)
+
+            Button {
+                drill.undoSet()
+            } label: {
+                Image(systemName: "arrow.uturn.backward").frame(minHeight: 36)
+            }
+            .buttonStyle(.bordered)
+            .disabled(drill.successes == 0)
+        }
+        .sensoryFeedback(.impact(weight: .light), trigger: drill.successes)
+        if let end = drill.restEnd {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                let left = Int(end.timeIntervalSince(context.date).rounded(.up))
+                Text(left > 0 ? String(format: "Rest %d:%02d", left / 60, left % 60) : "Rest done: next set")
+                    .font(.title2.bold().monospacedDigit())
+                    .foregroundStyle(left > 0 ? Color.secondary : Color.green)
+            }
+        }
+        if !drill.hint.isEmpty {
+            Text(drill.hint).font(.caption).foregroundStyle(.secondary)
+        }
+        if !drill.dose.isEmpty {
+            Text(drill.dose).font(.caption).foregroundStyle(.secondary)
         }
     }
 
@@ -394,6 +516,7 @@ struct DrillEntryView: View {
 struct DrillPickerView: View {
     let category: PracticeCategory
     let onPick: (DrillTemplate) -> Void
+    var onPickWorkout: (Workout) -> Void = { _ in }
     @Environment(\.dismiss) private var dismiss
     @State private var customName = ""
     @State private var customMetric: DrillMetric = .makes
@@ -409,8 +532,26 @@ struct DrillPickerView: View {
     var body: some View {
         NavigationStack {
             List {
+                if !Workout.workouts(for: category).isEmpty {
+                    Section("Workouts") {
+                        ForEach(Workout.workouts(for: category)) { workout in
+                            Button {
+                                onPickWorkout(workout)
+                                dismiss()
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(workout.name).font(.headline).foregroundStyle(.primary)
+                                    Text("\(workout.source) · \(workout.items.count) exercises")
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
                 if category == .mobility {
                     mobilitySections
+                } else if category == .strength {
+                    strengthSections
                 } else {
                     librarySection
                 }
@@ -456,6 +597,17 @@ struct DrillPickerView: View {
                 }
             }
         }
+        Section(StrengthSources.atg) {
+            ForEach(DrillLibrary.atgMobility) { template in
+                Button { pick(template) } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(template.name).font(.headline).foregroundStyle(.primary)
+                        Text("\(template.dose) · \(template.instructions)")
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                    }
+                }
+            }
+        }
         Section(HipMobility.generalSource) {
             ForEach(DrillLibrary.mobility) { template in
                 Button { pick(template) } label: {
@@ -487,6 +639,24 @@ struct DrillPickerView: View {
                       || coachCoach.trimmingCharacters(in: .whitespaces).isEmpty)
         } header: {
             Text("Add a drill from a coach")
+        }
+    }
+
+    @ViewBuilder
+    private var strengthSections: some View {
+        ForEach([StrengthSources.atg, StrengthSources.suggestion], id: \.self) { source in
+            Section(source == StrengthSources.suggestion ? "Other lifts" : source) {
+                ForEach(DrillLibrary.strength.filter { $0.source == source }) { template in
+                    Button { pick(template) } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(template.name).font(.headline).foregroundStyle(.primary)
+                            Text([template.repsPerSet > 0 ? "\(template.defaultAttempts)×\(template.repsPerSet)" : "", template.dose]
+                                    .filter { !$0.isEmpty }.joined(separator: " · "))
+                                .font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        }
+                    }
+                }
+            }
         }
     }
 

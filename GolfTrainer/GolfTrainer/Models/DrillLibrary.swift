@@ -14,12 +14,20 @@ struct DrillTemplate: Identifiable, Hashable {
     let source: String
     /// A video or program link for coach drills.
     let link: String
+    /// Lifts: target reps per set (sets are `defaultAttempts`), tempo and rest in seconds.
+    let repsPerSet: Int
+    let tempo: String
+    let rest: Int
 
     var id: String { "\(category.rawValue).\(name)" }
 
     init(_ name: String, _ category: PracticeCategory, _ metric: DrillMetric,
          attempts: Int, goal: Double? = nil, _ instructions: String,
-         dose: String = "", source: String = "", link: String = "") {
+         dose: String = "", source: String = "", link: String = "",
+         repsPerSet: Int = 0, tempo: String = "", rest: Int = 0) {
+        self.repsPerSet = repsPerSet
+        self.tempo = tempo
+        self.rest = rest
         self.dose = dose
         self.source = source
         self.link = link
@@ -33,7 +41,7 @@ struct DrillTemplate: Identifiable, Hashable {
 }
 
 enum DrillLibrary {
-    static let all: [DrillTemplate] = range + shortGame + putting + mobility
+    static let all: [DrillTemplate] = range + shortGame + putting + mobility + atgMobility + strength
 
     static func drills(for category: PracticeCategory) -> [DrillTemplate] {
         all.filter { $0.category == category }

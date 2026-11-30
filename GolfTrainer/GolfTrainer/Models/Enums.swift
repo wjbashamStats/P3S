@@ -5,6 +5,7 @@ enum PracticeCategory: String, CaseIterable, Identifiable, Codable {
     case shortGame
     case putting
     case mobility
+    case strength
 
     var id: String { rawValue }
 
@@ -14,6 +15,7 @@ enum PracticeCategory: String, CaseIterable, Identifiable, Codable {
         case .shortGame: return "Short Game"
         case .putting: return "Putting"
         case .mobility: return "Mobility"
+        case .strength: return "Strength"
         }
     }
 
@@ -23,6 +25,7 @@ enum PracticeCategory: String, CaseIterable, Identifiable, Codable {
         case .shortGame: return "flag.fill"
         case .putting: return "target"
         case .mobility: return "figure.flexibility"
+        case .strength: return "dumbbell"
         }
     }
 
@@ -32,6 +35,7 @@ enum PracticeCategory: String, CaseIterable, Identifiable, Codable {
         case .shortGame: return .orange
         case .putting: return .blue
         case .mobility: return Color(red: 0.93, green: 0.63, blue: 0.0)
+        case .strength: return Color(red: 0.91, green: 0.48, blue: 0.64)
         }
     }
 }
@@ -50,6 +54,8 @@ enum DrillMetric: String, CaseIterable, Identifiable, Codable {
     case sets
     /// Hip internal rotation in degrees: `value` is the lead hip, `value2` the trail hip.
     case degrees
+    /// Sets × reps × weight: `value` is the weight (0 = bodyweight), `value2` the reps per set.
+    case lift
 
     var id: String { rawValue }
 
@@ -61,6 +67,7 @@ enum DrillMetric: String, CaseIterable, Identifiable, Codable {
         case .proximity: return "Avg. proximity in ft (lower is better)"
         case .sets: return "Sets completed"
         case .degrees: return "Hip rotation in degrees (lead and trail)"
+        case .lift: return "Sets × reps × weight"
         }
     }
 
@@ -72,12 +79,13 @@ enum DrillMetric: String, CaseIterable, Identifiable, Codable {
         case .proximity: return "Avg ft"
         case .sets: return "% of sets"
         case .degrees: return "Degrees"
+        case .lift: return "Weight"
         }
     }
 
     var higherIsBetter: Bool {
         switch self {
-        case .makes, .points, .sets, .degrees: return true
+        case .makes, .points, .sets, .degrees, .lift: return true
         case .strokes, .proximity: return false
         }
     }

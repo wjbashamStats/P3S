@@ -20,6 +20,7 @@
   --s2: #eb6834;
   --s3: #1baf7a;
   --s4: #eda100;
+  --s5: #e87ba4;
   --good: #0a7d0a;
   --bad: #c43535;
   --star: #c98500;
@@ -34,7 +35,7 @@
     --bg: #0d1310; --surface: #161f1a; --surface-2: #1e2a23; --line: #2b3a31;
     --ink: #e7efe9; --ink-2: #b2c0b6; --ink-3: #85958b;
     --accent: #45b980; --accent-ink: #04120a; --accent-soft: #1b3a2a;
-    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
     --good: #3cbf3c; --bad: #e66767; --star: #e0a526;
     --chart-bg: #1a1a19; --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
     color-scheme: dark;
@@ -44,7 +45,7 @@
   --bg: #0d1310; --surface: #161f1a; --surface-2: #1e2a23; --line: #2b3a31;
   --ink: #e7efe9; --ink-2: #b2c0b6; --ink-3: #85958b;
   --accent: #45b980; --accent-ink: #04120a; --accent-soft: #1b3a2a;
-  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181;
   --good: #3cbf3c; --bad: #e66767; --star: #e0a526;
   --chart-bg: #1a1a19; --shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
@@ -104,8 +105,8 @@ label.btn input[type=file] { display: none; }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
 
-.starts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-@media (max-width: 700px) { .starts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.starts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 700px) { .starts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .start {
   text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: var(--r);
   padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 8px; min-width: 0;
@@ -193,6 +194,8 @@ nav.tabs button[aria-current="page"] { color: var(--accent); }
 .drill { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .drill .meter { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .drill .meter i { display: block; height: 100%; background: var(--accent); }
+.rest-timer { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--ink-2); }
+.rest-timer.ready { color: var(--good); }
 .mm { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
 .mm button { min-height: 52px; border-radius: 12px; border: 1px solid var(--line); font-weight: 700; font-size: 16px; cursor: pointer; background: var(--surface); }
 .mm .make { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -273,6 +276,7 @@ const toDateInput = (d) => toLocalInput(d).slice(0, 10);
 const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
 const fmtIndex = (i) => (i == null ? "—" : (i < 0 ? "+" + Math.abs(i).toFixed(1) : Number(i).toFixed(1)));
 function toast(msg, ms = 2600) {
+  document.querySelectorAll(".toast").forEach((old) => old.remove());
   const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; t.setAttribute("role", "status");
   document.body.appendChild(t); setTimeout(() => t.remove(), ms);
 }
@@ -283,8 +287,9 @@ const CATS = {
   shortGame: { title: "Short Game", color: "var(--s2)" },
   putting: { title: "Putting", color: "var(--s3)" },
   mobility: { title: "Mobility", color: "var(--s4)" },
+  strength: { title: "Strength", color: "var(--s5)" },
 };
-const CAT_KEYS = ["range", "shortGame", "putting", "mobility"];
+const CAT_KEYS = ["range", "shortGame", "putting", "mobility", "strength"];
 const METRICS = {
   makes: { title: "Makes / attempts", short: "Make %", higher: true },
   points: { title: "Points (higher is better)", short: "Points", higher: true },
@@ -292,6 +297,7 @@ const METRICS = {
   proximity: { title: "Avg. proximity in ft (lower is better)", short: "Avg ft", higher: false },
   sets: { title: "Sets completed", short: "% of sets", higher: true },
   degrees: { title: "Hip rotation in degrees (lead and trail)", short: "Degrees", higher: true },
+  lift: { title: "Sets × reps × weight", short: "Weight", higher: true },
 };
 const DRILLS = [
   ["Fairway Finder", "range", "makes", 14, 60, "Pick two flags about 30 yards apart as your fairway. Hit 14 drives with a full pre-shot routine. A make is a ball that finishes between them."],
@@ -348,14 +354,93 @@ const COACH_VIDEOS = {
     ["oAOoAPdq3LI", "You'll LOVE this exercise (mobility)", "0:10"],
   ].map(([id, title, len]) => ({ name: title, cat: "mobility", metric: "sets", reps: 1, goal: null, dose: "As shown in the video", how: `Video from Dr. Nik Neal's channel (${len}). Watch it for the exercise, sets and reps, then tap Save to my drills to name it and set your sets.`, src: "Dr. Nik Neal", link: "https://www.youtube.com/watch?v=" + id, video: true })),
 };
+// ---- Strength and ATG mobility. Sources are named on every item and listed in SOURCES.
+const ATG_SRC = "ATG (Ben Patrick)";
+const POLIQUIN_SRC = "Charles Poliquin";
+const SOURCES = [
+  ["German Volume Training, with Poliquin quoted (BarBend)", "https://barbend.com/german-volume-training/"],
+  ["10 sets of 10: Poliquin's program (Experience Life)", "https://experiencelife.lifetime.life/article/10-sets-10-reps/"],
+  ["Knee Ability Zero, Basics & Pro (Ben Patrick's Substack)", "https://kneesovertoesguy.substack.com/p/knee-ability-zero-basics-and-pro"],
+  ["Knees Over Toes exercise list with ATG standards (A1 Athlete)", "https://a1athlete.com/knees-over-toes-exercises/"],
+  ["Ben Patrick's mobility checklist (BoxLife)", "https://boxlifemagazine.com/ultimate-mobility-checklist-knees-shoulders-spine/"],
+  ["ATG Online Coaching", "https://www.atgonlinecoaching.com"],
+];
+// Lifts: reps = planned sets, repsPerSet, tempo (lowering-pause-lifting-pause), rest in seconds.
+const lift = (name, src, sets, repsPerSet, dose, how, extra = {}) => ({ name, cat: "strength", metric: "lift", reps: sets, repsPerSet, tempo: "", rest: 0, goal: null, dose, how, src, ...extra });
+DRILLS.push(
+  lift("Backward Sled Drag", ATG_SRC, 1, 0, "Time or distance. ATG standard: work up to 50% of bodyweight on the sled", "Pull the sled walking backward, staying on the balls of your feet. No sled: walk backward, or use a powered-down treadmill. Ben Patrick starts every Knee Ability session with it."),
+  lift("Tibialis Raise", ATG_SRC, 5, 5, "ATG standard: 5×5 at 25% of bodyweight (tib bar)", "Sit with heels on a bench and a tib bar on your feet. Pull your toes up toward your shins, then lower slowly."),
+  lift("Standing Tibialis Raise", ATG_SRC, 1, 20, "About 20 reps, to a burn", "Back against a wall, feet out in front. Pull your toes up toward your knees and lower."),
+  lift("Knees Over Toes Calf Raise", ATG_SRC, 1, 20, "About 20 reps, single leg", "Hands on a wall, knee forward over the toes. Rise up through the ankle and lower with control."),
+  lift("Patrick Step", ATG_SRC, 2, 15, "Per leg", "Stand on a low step on one leg, keep your hips forward and lower the other heel to tap the floor in front, then step back up."),
+  lift("Poliquin Step-Up", ATG_SRC, 2, 10, "Per leg", "A reverse (backward) step-up with the working foot on a slant board or heel wedge, rocking onto the ball of the foot. Named after Charles Poliquin."),
+  lift("ATG Split Squat", ATG_SRC, 3, 5, "Per leg", "Long split stance. Lower until the front knee travels over the toes and the back knee nears the floor, torso upright. It also opens the back hip flexor."),
+  lift("Nordic Hamstring Curl", ATG_SRC, 3, 5, "Use a band or hands to assist", "Kneel with your heels anchored. Lower your body forward as slowly as you can, then push back up. ATG's preferred knee-flexion strength exercise."),
+  lift("Reverse Squat", ATG_SRC, 2, 20, "ATG standard: 20 reps at 50% of bodyweight", "Lie on your back with your feet in a cable strap. Pull your knees to your chest, then lower."),
+  lift("Seated Good Morning", ATG_SRC, 2, 10, "ATG standard: 10 reps at 50% of bodyweight", "Sit astride a bench, legs wide. Hinge forward, bringing your belly toward the bench, then sit tall. Loads the adductors and low back."),
+  lift("Back Extension", ATG_SRC, 3, 10, "Hold the top 2 s. ATG standard: single-leg with 100% of bodyweight added", "On a back extension bench, lower under control and rise to straight, holding the top for 2 seconds."),
+  lift("ATG RDL", ATG_SRC, 3, 8, "", "Romanian deadlift to slightly beyond parallel, then stand back up. Ben Patrick now pairs RDLs with back extensions."),
+  lift("Jefferson Curl", ATG_SRC, 2, 8, "Start light: 0–5 kg", "Stand on a box. Curl down one vertebra at a time with the weight close to your legs, then roll back up. Ben Patrick now favours RDLs plus back extensions for most people."),
+  lift("Back Squat", "Exercise suggestion", 10, 6, "", "Multi-joint lower-body lift for German Volume Training."),
+  lift("Romanian Deadlift", "Exercise suggestion", 10, 6, "", "Hip-hinge lift for German Volume Training lower-body days."),
+  lift("Incline Dumbbell Press", "Exercise suggestion", 10, 10, "", "Upper-body push, paired with a pull."),
+  lift("Chin-Up", "Exercise suggestion", 10, 10, "", "Upper-body pull, paired with a push. Poliquin's GVT guidance includes chin-ups."),
+  lift("Push-Up", "Exercise suggestion", 3, 12, "", "Bodyweight push for the B pair."),
+  lift("Cable Row", "Exercise suggestion", 3, 12, "", "Horizontal pull for the B pair."),
+);
+DRILLS.push(...[
+  ["Active Couch Stretch", "sets", 2, "30–60 s per side", "Back knee on a pad against a wall with the shin up the wall, front foot forward. Squeeze the back glute, then lift and lower the front knee for an active stretch. Ben Patrick finishes Knee Ability sessions with it."],
+  ["90/90 Hip Rotation (ATG progression)", "sets", 3, "5 per side", "From 90/90, push the front knee into the ground, lift the hips, then lower slowly with control."],
+  ["Weighted Adductor Stretch", "sets", 2, "30–60 s", "Sit with your legs wide and use light dumbbells to ease forward into a deeper inner-thigh stretch."],
+  ["Hip Flexor Tuck Hold", "sets", 3, "Hold up to 30 s", "Seated or hanging, tuck your knees toward your chest and hold. Even a 30-second tuck builds hip flexor strength."],
+  ["Side-Lying Back Extension (QL)", "sets", 1, "One set to burnout, weekly", "Lie on your side on a back extension bench and lift sideways with your hands at your hips. Targets the quadratus lumborum."],
+].map(([name, metric, reps, dose, how]) => ({ name, cat: "mobility", metric, reps, goal: null, dose, how, src: ATG_SRC })));
+// Workouts load several exercises at once. `pair` is the A1/A2 label.
+const GVT_TEMPO = "4 s down · no pause · up fast";
+const WORKOUTS = [
+  { name: "German Volume Training: Lower (10×6)", src: POLIQUIN_SRC, cat: "strength",
+    how: "10 sets of 6, one exercise at a time, about 90 s rest. Start with a weight you could lift for about 12 reps. When you complete every set and rep, add about 5 lb next time. Poliquin advised running GVT only once or twice a year; heavy volume like this is best kept away from tournament weeks.",
+    items: [["Back Squat", { pair: "A", sets: 10, repsPerSet: 6, tempo: GVT_TEMPO, rest: 90 }], ["Romanian Deadlift", { pair: "B", sets: 10, repsPerSet: 6, tempo: GVT_TEMPO, rest: 90 }]] },
+  { name: "German Volume Training: Upper (10×10 paired)", src: POLIQUIN_SRC, cat: "strength",
+    how: "A1/A2: a push paired with a pull, 10 sets of 10, alternating with 90 s rest after each. Start at about 60% of your 1-rep max (a weight you could lift about 20 times). Then B1/B2 for 3 sets of 10–12 with 60 s rest. Add about 5 lb when you complete every set and rep.",
+    items: [["Incline Dumbbell Press", { pair: "A1", sets: 10, repsPerSet: 10, tempo: GVT_TEMPO, rest: 90 }], ["Chin-Up", { pair: "A2", sets: 10, repsPerSet: 10, tempo: GVT_TEMPO, rest: 90 }], ["Push-Up", { pair: "B1", sets: 3, repsPerSet: 12, rest: 60 }], ["Cable Row", { pair: "B2", sets: 3, repsPerSet: 12, rest: 60 }]] },
+  { name: "ATG Knee Ability flow", src: ATG_SRC, cat: "strength",
+    how: "Ben Patrick's order: backward sled, lower legs, backward step-up, split squat, deep squat, back of the knee, then an active couch stretch. He trains it 3 days a week; hips and core get their own days. Never push through pain above 2–3/10, and regress any exercise to a pain-free level.",
+    items: [["Backward Sled Drag", {}], ["Tibialis Raise", { sets: 1, repsPerSet: 20 }], ["Knees Over Toes Calf Raise", {}], ["Patrick Step", { sets: 1 }], ["Poliquin Step-Up", { sets: 1 }], ["ATG Split Squat", { sets: 1, repsPerSet: 10 }], ["Nordic Hamstring Curl", { sets: 1 }], ["Active Couch Stretch", { sets: 1 }]] },
+  { name: "ATG hip day", src: ATG_SRC, cat: "mobility",
+    how: "Hip-focused ATG drills for the off days Ben Patrick sets aside for hips and core.",
+    items: [["90/90 Hip Rotation (ATG progression)", {}], ["Weighted Adductor Stretch", {}], ["Hip Flexor Tuck Hold", {}], ["Seated Good Morning", { sets: 2, repsPerSet: 10 }], ["Active Couch Stretch", {}]] },
+];
+const weightUnit = () => (S.setting || []).find((x) => x.id === "setting-units")?.weight || "lb";
+async function setWeightUnit(u) { await saveRec({ id: "setting-units", kind: "setting", date: "2000-01-01T00:00:00.000Z", weight: u }); }
+// The most recent logged result for a lift, for prefilling weight (Poliquin: add ~5 lb once every set and rep is done).
+function lastLift(name) {
+  for (const s of S.session) { const d = (s.drills || []).find((x) => x.name === name && x.metric === "lift"); if (d) return { ...d, date: s.date }; }
+  return null;
+}
 const coachVideos = (coach) => COACH_VIDEOS[coach] || [];
 const allCoachVideos = () => Object.values(COACH_VIDEOS).flat();
 const coachDrills = () => S.mobdrill || [];
 const coachTemplate = (r) => ({ name: r.name, cat: "mobility", metric: "sets", reps: r.sets || 3, goal: null, dose: r.dose || "", how: r.how || "", src: r.coach || "Coach", link: r.link || "", id: r.id });
+const loadWorkout = (w, drills) => { let n = 0; for (const [name, o] of w.items) { const t = drillTemplate(name); if (t && !drills.some((d) => d.name === name)) { drills.push(newDrillFrom(t, o)); n++; } } return n; };
 const drillTemplate = (name) => DRILLS.find((d) => d.name === name) || allCoachVideos().find((d) => d.name === name) || (() => { const r = coachDrills().find((c) => c.name === name); return r ? coachTemplate(r) : null; })();
 const routineNames = () => (S.setting || []).find((x) => x.id === "setting-routine")?.names || [];
 async function setRoutine(names) { await saveRec({ id: "setting-routine", kind: "setting", date: "2000-01-01T00:00:00.000Z", names }); }
-const newDrillFrom = (t) => ({ name: t.name, metric: t.metric, attempts: t.metric === "makes" ? 0 : t.metric === "degrees" ? 1 : t.reps, successes: 0, value: 0, value2: 0, dose: t.dose || "", notes: "", reps: t.reps, hist: [] });
+function newDrillFrom(t, o = {}) {
+  const d = { name: t.name, metric: t.metric, attempts: t.metric === "makes" ? 0 : t.metric === "degrees" ? 1 : (o.sets ?? t.reps), successes: 0, value: 0, value2: 0, dose: t.dose || "", notes: "", reps: o.sets ?? t.reps, hist: [] };
+  if (o.pair) d.pair = o.pair;
+  if (t.metric === "lift") {
+    d.value2 = o.repsPerSet ?? t.repsPerSet ?? 0; d.tempo = o.tempo ?? t.tempo ?? ""; d.rest = o.rest ?? t.rest ?? 0;
+    const last = lastLift(t.name);
+    if (last) {
+      const done = last.successes >= last.attempts && last.attempts > 0;
+      const step = weightUnit() === "kg" ? 2.5 : 5;
+      d.value = last.value ? (done ? +last.value + step : +last.value) : 0;
+      d.hint = `Last time: ${last.successes}/${last.attempts} × ${last.value2 || "?"} @ ${last.value ? last.value + " " + weightUnit() : "bodyweight"}.` + (last.value ? (done ? ` Every set done, so +${step} ${weightUnit()} (Poliquin's rule).` : " Same weight until you complete every set.") : "");
+    }
+  }
+  return d;
+}
 const CLUBS = ["Driver", "3 Wood", "5 Wood", "Hybrid", "3 Iron", "4 Iron", "5 Iron", "6 Iron", "7 Iron", "8 Iron", "9 Iron", "PW", "GW", "SW", "LW", "Putter"];
 const ANGLES = { downTheLine: "Down the line", faceOn: "Face on", other: "Other" };
 const POSITIONS = [["address", "Address"], ["takeaway", "Takeaway"], ["top", "Top"], ["transition", "Transition"], ["impact", "Impact"], ["finish", "Finish"]];
@@ -367,6 +452,7 @@ const LINE_COLORS = ["#ffd400", "#ff4d4d", "#36d6ff", "#ffffff"];
 function drillValue(d) {
   if (d.metric === "makes" || d.metric === "sets") return d.attempts > 0 ? (d.successes / d.attempts) * 100 : null;
   if (d.metric === "degrees") { const v = [d.value, d.value2].filter((x) => Number(x) > 0); return v.length ? average(v.map(Number)) : null; }
+  if (d.metric === "lift") return Number(d.value) > 0 ? Number(d.value) : (d.successes || 0) * (Number(d.value2) || 0) || null;
   return Number(d.value) || 0;
 }
 function drillSummary(d) {
@@ -376,6 +462,7 @@ function drillSummary(d) {
     case "strokes": return fmtN(d.value) + " strokes";
     case "sets": return `${d.successes}/${d.attempts} sets${d.dose ? " · " + d.dose : ""}`;
     case "degrees": return `Lead ${d.value ? fmtN(d.value) + "°" : "—"} · Trail ${d.value2 ? fmtN(d.value2) + "°" : "—"}`;
+    case "lift": return `${d.successes}/${d.attempts} × ${d.value2 || "—"} @ ${Number(d.value) > 0 ? fmtN(d.value) + " " + weightUnit() : "BW"}`;
     default: return fmtN(d.value) + " ft avg";
   }
 }
@@ -614,11 +701,12 @@ function sampleData() {
     ["range", ["Fairway Finder", "Wedge Ladder"]],
     ["shortGame", ["Up & Down Challenge", "Par 18"]],
     ["mobility", ["Hip Rotation Check", "90/90 Hip Switches", "Lead Hip Turn in Golf Posture"]],
+    ["strength", ["Back Squat", "Romanian Deadlift", "Tibialis Raise"]],
   ];
-  for (let i = 0; i < 28; i++) {
-    const ago = 82 - i * 3 + (i % 2);
-    const [cat, names] = plan[i % 4];
-    const prog = i / 27;
+  for (let i = 0; i < 30; i++) {
+    const ago = 89 - i * 3 + (i % 2); // oldest ~89 days ago, newest 2 days ago: never in the future
+    const [cat, names] = plan[i % 5];
+    const prog = i / 29;
     const drills = names.map((name, k) => {
       const t = drillTemplate(name); const reps = t.reps;
       const base = { name, metric: t.metric, attempts: reps, successes: 0, value: 0, notes: "" };
@@ -626,10 +714,11 @@ function sampleData() {
       if (t.metric === "proximity") base.value = Math.round((5.6 - 2.2 * prog + ((i + k) % 3) * 0.3) * 10) / 10;
       if (t.metric === "strokes") base.value = Math.round(24 - 5 * prog + ((i + k) % 3));
       if (t.metric === "sets") { base.dose = t.dose; base.successes = (i + k) % 3 === 0 ? reps - 1 : reps; }
+      if (t.metric === "lift") { base.attempts = t.reps; base.successes = (i + k) % 4 === 0 ? t.reps - 1 : t.reps; base.value2 = t.repsPerSet; base.value = Math.round(({ "Back Squat": 135, "Romanian Deadlift": 115, "Tibialis Raise": 20 })[t.name] * (1 + 0.15 * prog) / 5) * 5; base.tempo = t.name === "Tibialis Raise" ? "" : GVT_TEMPO; base.rest = t.name === "Tibialis Raise" ? 0 : 90; }
       if (t.metric === "degrees") { base.attempts = 1; base.value = Math.round(29 + 11 * prog + (i % 2)); base.value2 = Math.round(35 + 8 * prog + ((i + 1) % 2)); }
       return base;
     });
-    recs.push({ id: newId("session"), kind: "session", sample: true, date: days(ago), cat, durationMinutes: cat === "mobility" ? 15 + (i % 3) * 5 : 35 + (i % 4) * 10, ballsHit: cat === "range" ? 80 + (i % 3) * 20 : null, location: "Sample practice ground", rating: 2 + (i % 4 === 0 ? 2 : i % 3), notes: "", drills });
+    recs.push({ id: newId("session"), kind: "session", sample: true, date: days(ago), cat, durationMinutes: cat === "mobility" ? 15 + (i % 3) * 5 : cat === "strength" ? 45 + (i % 3) * 10 : 35 + (i % 4) * 10, ballsHit: cat === "range" ? 80 + (i % 3) * 20 : null, location: "Sample practice ground", rating: 2 + (i % 4 === 0 ? 2 : i % 3), notes: "", drills });
   }
   const { rounds } = parseRoundsCSV(SAMPLE_CSV);
   for (const r of rounds) {
@@ -704,7 +793,7 @@ VIEWS_practice = function () {
     }).join("")}</div>
   </section>
   <section class="section">
-    <div class="spread"><h2>Session log</h2><div class="row"><button class="btn sm" data-act="mobility-library">Hip mobility library</button><button class="btn sm" data-act="drill-library">Drill library</button></div></div>
+    <div class="spread"><h2>Session log</h2><div class="row"><button class="btn sm" data-act="strength-library">Strength library</button><button class="btn sm" data-act="mobility-library">Hip mobility library</button><button class="btn sm" data-act="drill-library">Drill library</button></div></div>
     <div class="chips">${[["all", "All"], ...CAT_KEYS.map((c) => [c, CATS[c].title])].map(([k, t]) => `<button class="chip" data-act="practice-filter" data-k="${k}" aria-pressed="${ui.practiceFilter === k}">${t}</button>`).join("")}</div>
     ${S.session.length === 0 ? emptySample("No practice sessions yet. Start one above.") :
       filtered.length === 0 ? `<p class="muted">No ${CATS[ui.practiceFilter].title.toLowerCase()} sessions yet.</p>` :
@@ -745,7 +834,10 @@ function openLogger(cat, existing) {
     };
     const drawStars = () => { $("#lg-stars", el).innerHTML = [1, 2, 3, 4, 5].map((i) => `<button data-l="star" data-i="${i}" aria-label="${i} star${i > 1 ? "s" : ""}">${i <= draft.rating ? "★" : "☆"}</button>`).join(""); };
     drawDrills(); drawStars();
-    const tick = setInterval(() => { const t = $("#lg-timer", el); if (t) { const s = Math.floor((Date.now() - openedAt) / 1000); t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; } }, 1000);
+    const tick = setInterval(() => {
+      const t = $("#lg-timer", el); if (t) { const s = Math.floor((Date.now() - openedAt) / 1000); t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+      $$("[data-rest-end]", el).forEach((r) => { r.textContent = restText(+r.dataset.restEnd); r.classList.toggle("ready", +r.dataset.restEnd <= Date.now()); });
+    }, 250);
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-l]"); if (!b) return;
       const i = +b.dataset.i; const d = draft.drills[i];
@@ -762,7 +854,9 @@ function openLogger(cat, existing) {
         case "pick-video": { const t = allCoachVideos().find((v) => v.name === b.dataset.name); if (t) draft.drills.push(newDrillFrom(t)); picking = false; break; }
         case "pick-coach": { const r = coachDrills().find((c) => c.id === b.dataset.id); if (r) draft.drills.push(newDrillFrom(coachTemplate(r))); picking = false; break; }
         case "set": if (d.successes < d.attempts) d.successes++; else { d.attempts++; d.successes++; } break;
-        case "set-undo": d.successes = Math.max(0, d.successes - 1); break;
+        case "set-undo": d.successes = Math.max(0, d.successes - 1); d.restEnd = 0; break;
+        case "lift-set": if (d.successes < d.attempts) d.successes++; else { d.attempts++; d.successes++; } d.restEnd = d.rest > 0 && d.successes < d.attempts ? Date.now() + d.rest * 1000 : 0; break;
+        case "workout": { const w = WORKOUTS[+b.dataset.w]; const n = loadWorkout(w, draft.drills); picking = false; if (!n) { toast("That workout is already loaded."); return; } toast(`Loaded ${w.name}.`); break; }
         case "routine": { const n = loadRoutine(); if (!routineNames().length) { toast("Star drills in the Hip mobility library to build your routine."); return; } if (!n) { toast("Your routine is already in this session."); return; } break; }
         case "pick-coach-new": {
           const name = $("#cn-name", el).value.trim(), coach = $("#cn-coach", el).value.trim();
@@ -787,6 +881,8 @@ function openLogger(cat, existing) {
       if (f === "value") d.value = Number(e.target.value) || 0;
       if (f === "value2") d.value2 = Number(e.target.value) || 0;
       if (f === "dose") d.dose = e.target.value;
+      if (f === "tempo") d.tempo = e.target.value;
+      if (f === "rest") d.rest = Math.max(0, parseInt(e.target.value) || 0);
       if (f === "attempts") d.attempts = Math.max(0, parseInt(e.target.value) || 0);
       if (f === "notes") d.notes = e.target.value;
     });
@@ -798,7 +894,7 @@ function openLogger(cat, existing) {
       const balls = $("#lg-balls", el); draft.ballsHit = balls && balls.value !== "" ? parseInt(balls.value) : null;
       draft.notes = $("#lg-notes", el).value.trim();
       const rec = JSON.parse(JSON.stringify(draft));
-      rec.drills = rec.drills.map(({ hist, reps, ...d }) => ({ ...d, successes: Math.min(d.successes, d.attempts) }));
+      rec.drills = rec.drills.map(({ hist, reps, hint, restEnd, ...d }) => ({ ...d, successes: Math.min(d.successes, d.attempts) }));
       try { if (rec.location) localStorage.setItem("golf-last-location", rec.location); } catch (e) { /* ignore */ }
       await saveRec(rec);
       closeSheet(); render(); toast("Session saved.");
@@ -806,6 +902,7 @@ function openLogger(cat, existing) {
     return () => clearInterval(tick);
   });
 }
+const restText = (end) => { const left = Math.ceil((end - Date.now()) / 1000); return left > 0 ? `Rest ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}` : "Rest done: next set"; };
 function drillCard(d, i) {
   let controls = "";
   if (d.metric === "makes") {
@@ -813,6 +910,17 @@ function drillCard(d, i) {
     controls = `<div class="meter" title="${d.attempts} of ${d.reps} reps"><i style="width:${pct}%"></i></div>
       <div class="spread tiny muted"><span>${d.attempts} of ${d.reps} reps</span></div>
       <div class="mm"><button class="miss" data-l="miss" data-i="${i}">✕ Miss</button><button class="make" data-l="make" data-i="${i}">✓ Make</button><button class="undo" data-l="undo" data-i="${i}" aria-label="Undo last" ${d.attempts ? "" : "disabled"}>↶</button></div>`;
+  } else if (d.metric === "lift") {
+    const pct = d.attempts ? Math.min(100, (d.successes / d.attempts) * 100) : 0;
+    controls = `<div class="form">
+        <label class="field"><span>Weight (${weightUnit()}, 0 = bodyweight)</span><input type="number" min="0" step="0.5" inputmode="decimal" data-f="value" data-i="${i}" value="${d.value || ""}" placeholder="0"></label>
+        <label class="field"><span>Reps per set</span><input type="number" min="0" inputmode="numeric" data-f="value2" data-i="${i}" value="${d.value2 || ""}"></label>
+        <label class="field"><span>Tempo</span><input data-f="tempo" data-i="${i}" value="${esc(d.tempo || "")}" placeholder="e.g. 4-0-1-0"></label>
+        <label class="field"><span>Rest (s)</span><input type="number" min="0" inputmode="numeric" data-f="rest" data-i="${i}" value="${d.rest || ""}" placeholder="—"></label></div>
+      <div class="meter"><i style="width:${pct}%"></i></div>
+      <div class="mm" style="grid-template-columns:1fr auto"><button class="make" data-l="lift-set" data-i="${i}">✓ Set done (${d.successes}/${d.attempts})</button><button class="undo" data-l="set-undo" data-i="${i}" aria-label="Undo set" ${d.successes ? "" : "disabled"}>↶</button></div>
+      ${d.restEnd ? `<div class="rest-timer num" data-rest-end="${d.restEnd}">${restText(d.restEnd)}</div>` : ""}
+      ${d.hint ? `<p class="tiny muted">${esc(d.hint)}</p>` : ""}${d.dose ? `<p class="tiny muted">${esc(d.dose)}</p>` : ""}`;
   } else if (d.metric === "sets") {
     const pct = d.attempts ? Math.min(100, (d.successes / d.attempts) * 100) : 0;
     controls = `<div class="meter"><i style="width:${pct}%"></i></div>
@@ -828,11 +936,13 @@ function drillCard(d, i) {
   } else {
     controls = `<div class="stepper"><button data-l="dec" data-i="${i}" aria-label="Minus one">−</button><input class="inp num" type="number" min="0" data-f="value" data-i="${i}" value="${d.value || 0}"><button data-l="inc" data-i="${i}" aria-label="Plus one">+</button><span class="muted small">${d.metric === "points" ? "points" : "strokes"}</span></div>`;
   }
-  return `<div class="drill"><div class="spread"><b>${esc(d.name)}</b><span class="num muted">${esc(drillSummary(d))}</span></div>${controls}
+  return `<div class="drill"><div class="spread"><b>${d.pair ? `<span class="tag">${esc(d.pair)}</span> ` : ""}${esc(d.name)}</b><span class="num muted">${esc(drillSummary(d))}</span></div>${controls}
     <div class="spread"><input class="inp small" data-f="notes" data-i="${i}" value="${esc(d.notes)}" placeholder="Drill note (optional)" style="flex:1;min-width:0"><button class="btn ghost sm danger" data-l="rm" data-i="${i}">Remove</button></div></div>`;
 }
+const workoutButtons = (cat) => WORKOUTS.map((w, k) => w.cat === cat ? `<button data-l="workout" data-w="${k}"><b>${esc(w.name)}</b><span class="small muted">${esc(w.src)} · ${w.items.length} exercises · ${esc(w.how)}</span></button>` : "").join("");
 function drillPicker(cat) {
   if (cat === "mobility") return mobilityPicker();
+  if (cat === "strength") return strengthPicker();
   return `<div class="card"><div class="spread"><h3>${CATS[cat].title} drills</h3><button class="btn ghost sm" data-l="pick-cancel">Close</button></div>
     <div class="pick">${DRILLS.map((t, k) => t.cat === cat ? `<button data-l="pick-one" data-t="${k}"><b>${esc(t.name)}</b><span class="small muted">${esc(t.how)}</span></button>` : "").join("")}</div>
     <h3>Custom drill</h3>
@@ -849,11 +959,23 @@ function coachGroups() {
 }
 const coachMeta = (name) => PRIMARY_COACHES.find((c) => c.name === name);
 const coachOptions = () => `<datalist id="coach-names">${[...new Set(PRIMARY_COACHES.map((c) => c.name).concat(coachDrills().map((r) => r.coach)))].map((n) => `<option value="${esc(n)}">`).join("")}</datalist>`;
+function strengthPicker() {
+  const bySrc = new Map(); DRILLS.forEach((t, k) => { if (t.cat === "strength") { if (!bySrc.has(t.src)) bySrc.set(t.src, []); bySrc.get(t.src).push([t, k]); } });
+  return `<div class="card"><div class="spread"><h3>Strength</h3><button class="btn ghost sm" data-l="pick-cancel">Close</button></div>
+    <div class="section" style="gap:6px"><b>Workouts</b><div class="pick">${workoutButtons("strength")}</div></div>
+    ${[...bySrc.entries()].map(([src, list]) => `<div class="section" style="gap:6px"><b>${esc(src === "Exercise suggestion" ? "Other lifts" : src)}</b><div class="pick">${list.map(([t, k]) => `<button data-l="pick-one" data-t="${k}"><b>${esc(t.name)}</b><span class="small muted">${esc([t.reps && t.repsPerSet ? `${t.reps}×${t.repsPerSet}` : "", t.dose].filter(Boolean).join(" · ") || t.how)}</span></button>`).join("")}</div></div>`).join("")}
+    <h3>Custom lift</h3>
+    <div class="form"><label class="field full"><span>Name</span><input id="cu-name" placeholder="e.g. Trap bar deadlift"></label>
+      <label class="field"><span>Scoring</span><select id="cu-metric"><option value="lift">${METRICS.lift.title}</option><option value="sets">${METRICS.sets.title}</option></select></label>
+      <label class="field"><span>Sets</span><input id="cu-reps" type="number" min="1" value="3"></label></div>
+    <button class="btn" data-l="pick-custom">Add custom lift</button></div>`;
+}
 function mobilityPicker() {
   const general = DRILLS.map((t, k) => [t, k]).filter(([t]) => t.cat === "mobility");
   return `<div class="card"><div class="spread"><h3>Hip mobility drills</h3><button class="btn ghost sm" data-l="pick-cancel">Close</button></div>
     ${coachGroups().map(([coach, list]) => { const vids = coachVideos(coach); return `<div class="section" style="gap:6px"><b>${esc(coach)}</b>${list.length || vids.length ? `<div class="pick">${list.map((r) => `<button data-l="pick-coach" data-id="${esc(r.id)}"><b>${esc(r.name)}</b><span class="small muted">${esc([r.sets ? r.sets + " sets" : "", r.dose].filter(Boolean).join(" · ") || "Coach drill")}</span></button>`).join("")}${vids.map((t) => `<button data-l="pick-video" data-name="${esc(t.name)}"><b>${esc(t.name)}</b><span class="small muted">Video from his channel · as shown in the video</span></button>`).join("")}</div>` : `<p class="small muted">No drills from ${esc(coach)} yet. Add one below.</p>`}</div>`; }).join("")}
-    <div class="section" style="gap:6px"><b>${GENERAL_SRC}</b><div class="pick">${general.map(([t, k]) => `<button data-l="pick-one" data-t="${k}"><b>${esc(t.name)}</b><span class="small muted">${esc(t.dose)} · ${esc(t.how)}</span></button>`).join("")}</div></div>
+    <div class="section" style="gap:6px"><b>Workouts</b><div class="pick">${workoutButtons("mobility")}</div></div>
+    ${[ATG_SRC, GENERAL_SRC].map((src) => `<div class="section" style="gap:6px"><b>${esc(src)}</b><div class="pick">${general.filter(([t]) => t.src === src).map(([t, k]) => `<button data-l="pick-one" data-t="${k}"><b>${esc(t.name)}</b><span class="small muted">${esc(t.dose)} · ${esc(t.how)}</span></button>`).join("")}</div></div>`).join("")}
     <h3>Add a drill from a coach</h3>
     <div class="form"><label class="field"><span>Drill name</span><input id="cn-name" placeholder="As the coach names it"></label>
       <label class="field"><span>Coach</span><input id="cn-coach" list="coach-names" placeholder="e.g. ${esc(PRIMARY_COACHES[1].name)}">${coachOptions()}</label>
@@ -878,7 +1000,8 @@ function openMobilityLibrary() {
         ${list.length ? `<div class="list">${list.map((r) => row(coachTemplate(r), ` <button class="btn ghost sm" data-m="edit" data-id="${esc(r.id)}">Edit</button>`)).join("")}</div>` : `<p class="small muted">${coachVideos(coach).length ? "No saved drills yet. Watch a video below, then save its exercise to your drills." : `No drills from ${esc(coach)} yet.`}</p>`}
         ${coachVideos(coach).length ? `<p class="small muted">Hip mobility videos from his channel</p><div class="list">${coachVideos(coach).map((t) => row(t, ` <button class="btn ghost sm" data-m="save-video" data-name="${esc(t.name)}">Save to my drills</button>`)).join("")}</div>` : ""}</div>`; }).join("")}
       <div class="section"><div class="spread"><h3>Another coach</h3><button class="btn sm" data-m="add" data-coach="">Add drill</button></div></div>
-      <div class="section"><h3>${GENERAL_SRC}</h3><p class="small muted">Standard golf hip mobility exercises to start with. These are not from your primary coaches.</p><div class="list">${DRILLS.filter((d) => d.cat === "mobility").map((t) => row(t)).join("")}</div></div>
+      <div class="section"><h3>${ATG_SRC}</h3><p class="small muted">Hip drills from ATG (Knees Over Toes). Ben Patrick trains hips and core on their own days.</p><div class="list">${DRILLS.filter((d) => d.cat === "mobility" && d.src === ATG_SRC).map((t) => row(t)).join("")}</div></div>
+      <div class="section"><h3>${GENERAL_SRC}</h3><p class="small muted">Standard golf hip mobility exercises to start with. These are not from your primary coaches.</p><div class="list">${DRILLS.filter((d) => d.cat === "mobility" && d.src === GENERAL_SRC).map((t) => row(t)).join("")}</div></div>
       <p class="tiny muted">Move within a pain-free range. If a drill causes pain, stop and check with a physical therapist.</p>`);
     el.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-m]"); if (!b) return;
@@ -887,6 +1010,27 @@ function openMobilityLibrary() {
       if (b.dataset.m === "edit") openCoachDrill(b.dataset.id);
       if (b.dataset.m === "save-video") { const t = allCoachVideos().find((v) => v.name === b.dataset.name); if (t) openCoachDrill(null, t.src, { name: "", link: t.link, how: "", from: t.name }); }
     });
+  });
+}
+function openStrengthLibrary() {
+  openSheet((el) => {
+    const u = weightUnit();
+    const group = (src, title, note) => `<div class="section"><h3>${esc(title)}</h3>${note ? `<p class="small muted">${note}</p>` : ""}<div class="list">${DRILLS.filter((d) => d.cat === "strength" && d.src === src).map((t) => `<details class="item" style="display:block;cursor:default"><summary style="cursor:pointer"><b>${esc(t.name)}</b> <span class="small muted">${t.repsPerSet ? `${t.reps}×${t.repsPerSet}` : ""}</span></summary><p class="small" style="margin-top:6px">${esc(t.how)}</p>${t.dose ? `<p class="small muted">${esc(t.dose)}</p>` : ""}</details>`).join("")}</div></div>`;
+    el.innerHTML = sheetFrame("Strength library", "", `
+      <div class="spread"><p class="small">Log weight, reps, tempo and rest. Start a Strength session and load a workout in one tap.</p>
+        <label class="small">Units <select class="inp" style="width:auto" id="sl-unit"><option ${u === "lb" ? "selected" : ""}>lb</option><option ${u === "kg" ? "selected" : ""}>kg</option></select></label></div>
+      <div class="section"><h3>Workouts</h3><div class="list">${WORKOUTS.map((w) => `<details class="item" style="display:block;cursor:default"><summary style="cursor:pointer"><b>${esc(w.name)}</b> <span class="small muted">${esc(w.src)}</span></summary>
+        <p class="small" style="margin-top:6px">${esc(w.how)}</p>
+        <p class="small muted">${w.items.map(([n, o]) => `${o.pair ? o.pair + ": " : ""}${n}${o.sets && o.repsPerSet ? ` ${o.sets}×${o.repsPerSet}` : ""}`).map(esc).join(" · ")}</p></details>`).join("")}</div></div>
+      <div class="card"><h3>Poliquin methods in this app</h3>
+        <p class="small"><b>German Volume Training:</b> 10 sets of 10 (or 10 of 6 for lower body) with 90 s rest, at about 60% of your 1-rep max. When you complete every set and rep, add about 5 lb next workout. The logger suggests that increase for you.</p>
+        <p class="small"><b>Paired sets (A1/A2):</b> alternate a push with a pull, resting between each. Pair labels show on each exercise.</p>
+        <p class="small"><b>Tempo:</b> four numbers, read as lowering, pause at the bottom, lifting, pause at the top. 4-0-1-0 means 4 s down, no pause, 1 s up, no pause. Write it however you like in the Tempo field.</p>
+        <p class="tiny muted">Poliquin advised running GVT only once or twice a year. The rest timer starts when you tap Set done.</p></div>
+      ${group(ATG_SRC, ATG_SRC, "ATG standards are shown where they're published. Never push through pain above 2–3/10; regress to a pain-free level.")}
+      ${group("Exercise suggestion", "Other lifts", "Multi-joint lifts used in the GVT workouts. The exercise choices are suggestions; Poliquin's guidance is to pick multi-joint lifts and pair a push with a pull.")}
+      <div class="section"><h3>Sources</h3>${SOURCES.map(([t, l]) => `<a class="small" href="${esc(l)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join("<br>")}</div>`);
+    $("#sl-unit", el).addEventListener("change", async (e) => { await setWeightUnit(e.target.value); toast(`Weights in ${e.target.value}.`); });
   });
 }
 function openCoachDrill(id, coach = "", prefill = null) {
@@ -946,14 +1090,14 @@ function openSession(id) {
 }
 function openLibrary() {
   openSheet((el) => {
-    el.innerHTML = sheetFrame("Drill library", "", CAT_KEYS.filter((c) => c !== "mobility").map((c) => `<div class="section"><h3>${CATS[c].title}</h3><div class="list">${DRILLS.filter((d) => d.cat === c).map((d) => `
+    el.innerHTML = sheetFrame("Drill library", "", CAT_KEYS.filter((c) => c !== "mobility" && c !== "strength").map((c) => `<div class="section"><h3>${CATS[c].title}</h3><div class="list">${DRILLS.filter((d) => d.cat === c).map((d) => `
       <details class="item" style="display:block;cursor:default"><summary style="cursor:pointer"><b>${esc(d.name)}</b></summary>
         <p class="small" style="margin-top:6px">${esc(d.how)}</p>
-        <p class="small muted">${esc(METRICS[d.metric].title)} · ${d.reps} reps · Goal: ${goalText(d)}</p></details>`).join("")}</div></div>`).join("") + `<button class="btn" data-l="mob">Hip mobility library</button>`);
-    el.addEventListener("click", (e) => { if (e.target.closest("[data-l=mob]")) { closeSheet(); openMobilityLibrary(); } });
+        <p class="small muted">${esc(METRICS[d.metric].title)} · ${d.reps} reps · Goal: ${goalText(d)}</p></details>`).join("")}</div></div>`).join("") + `<div class="row"><button class="btn" data-l="mob">Hip mobility library</button><button class="btn" data-l="str">Strength library</button></div>`);
+    el.addEventListener("click", (e) => { if (e.target.closest("[data-l=mob]")) { closeSheet(); openMobilityLibrary(); } if (e.target.closest("[data-l=str]")) { closeSheet(); openStrengthLibrary(); } });
   });
 }
-const goalText = (d) => ({ makes: `${d.goal}%+`, points: `${d.goal}+ pts`, strokes: `${d.goal} or fewer`, proximity: `under ${d.goal} ft`, sets: "every set", degrees: `${d.goal}°+ each hip` }[d.metric]);
+const goalText = (d) => d.goal == null ? "—" : ({ makes: `${d.goal}%+`, points: `${d.goal}+ pts`, strokes: `${d.goal} or fewer`, proximity: `under ${d.goal} ft`, sets: "every set", degrees: `${d.goal}°+ each hip` }[d.metric]);
 
 // ---------------------------------------------------------------- SWING
 function swingTitle(w) { const p = [w.club, w.angle && w.angle !== "other" ? ANGLES[w.angle] : null].filter(Boolean); return p.length ? p.join(" · ") : "Swing"; }
@@ -1456,7 +1600,7 @@ function openImport() {
 
 // ---------------------------------------------------------------- PROGRESS
 VIEWS_progress = function () {
-  const scopes = [["overall", "Overall"], ["range", "Range"], ["shortGame", "Short Game"], ["putting", "Putting"], ["mobility", "Mobility"], ["rounds", "Rounds"]];
+  const scopes = [["overall", "Overall"], ["range", "Range"], ["shortGame", "Short Game"], ["putting", "Putting"], ["mobility", "Mobility"], ["strength", "Strength"], ["rounds", "Rounds"]];
   const head = `<div class="chips">${scopes.map(([k, t]) => `<button class="chip" data-act="scope" data-k="${k}" aria-pressed="${ui.scope === k}">${t}</button>`).join("")}</div>`;
   let body = "";
   if (ui.scope === "overall") body = overallView();
@@ -1477,7 +1621,7 @@ function overallView() {
   const hc = h.length >= 2 ? `${h[h.length - 1].index - h[0].index > 0 ? "+" : ""}${(h[h.length - 1].index - h[0].index).toFixed(1)} since ${fmtDate(h[0].date, { month: "short", year: "numeric" })}` : "";
   const streak = streakDays(S.session.map((s) => s.date));
   const hrs = (m) => (m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`);
-  const makeTrend = (cat) => cat === "mobility" ? trend(hipChecks().map((h) => average([h.lead, h.trail].filter(Boolean))), true) : trend(S.session.filter((s) => s.cat === cat).slice().reverse().map((s) => {
+  const makeTrend = (cat) => cat === "strength" ? trend(S.session.filter((s) => s.cat === "strength").slice().reverse().map(sessionVolume).filter((v) => v > 0), true) : cat === "mobility" ? trend(hipChecks().map((h) => average([h.lead, h.trail].filter(Boolean))), true) : trend(S.session.filter((s) => s.cat === cat).slice().reverse().map((s) => {
     const mk = (s.drills || []).filter((d) => d.metric === "makes"); const att = mk.reduce((a, d) => a + d.attempts, 0);
     return att ? mk.reduce((a, d) => a + d.successes, 0) / att : null;
   }).filter((v) => v != null), true);
@@ -1501,9 +1645,10 @@ function overallView() {
   <div class="card"><h3>Skill trends</h3>
     ${CAT_KEYS.map((c) => `<div class="spread"><span class="row"><i class="dot" style="background:${CATS[c].color}"></i>${CATS[c].title}</span>${trendHTML(makeTrend(c))}</div>`).join("")}
     <div class="spread"><span>Scoring</span>${trendHTML(trend(scores, false))}</div>
-    <p class="tiny muted">Practice trends compare make % on make/miss drills over your last 5 sessions with the 5 before. Mobility compares your hip rotation checks.</p>
+    <p class="tiny muted">Practice trends compare make % on make/miss drills over your last 5 sessions with the 5 before. Mobility compares your hip rotation checks; Strength compares training volume.</p>
   </div>`;
 }
+const sessionVolume = (s) => (s.drills || []).filter((d) => d.metric === "lift").reduce((a, d) => a + (d.successes || 0) * (Number(d.value2) || 0) * (Number(d.value) || 0), 0);
 function hipChecks() {
   return S.session.flatMap((s) => (s.drills || []).filter((d) => d.metric === "degrees" && (d.value || d.value2)).map((d) => ({ t: new Date(s.date), lead: Number(d.value) || null, trail: Number(d.value2) || null }))).sort((a, b) => a.t - b.t);
 }
@@ -1522,24 +1667,32 @@ function categoryProgress(cat) {
   if (!sessions.length) return `<div class="empty"><p><b>No ${CATS[cat].title.toLowerCase()} sessions yet.</b></p><p class="muted small">Log one from the Practice tab to chart it here.</p></div>`;
   const used = new Set(sessions.flatMap((s) => (s.drills || []).filter((d) => d.metric !== "degrees").map((d) => d.name)));
   const names = DRILLS.filter((d) => d.cat === cat && used.has(d.name)).map((d) => d.name).concat([...used].filter((n) => !DRILLS.some((d) => d.name === n && d.cat === cat)).sort());
+  if (cat === "strength") {
+    // Most-logged lifts first, so the chart opens on a main lift.
+    const count = (n) => sessions.reduce((a, s) => a + (s.drills || []).filter((d) => d.name === n).length, 0);
+    const vol = (n) => sessions.reduce((a, s) => a + (s.drills || []).filter((d) => d.name === n).reduce((b, d) => b + (d.successes || 0) * (Number(d.value2) || 0) * (Number(d.value) || 0), 0), 0);
+    names.sort((a, b) => count(b) - count(a) || vol(b) - vol(a));
+  }
   const pick = names.includes(ui.drillPick[cat]) ? ui.drillPick[cat] : names[0];
   const totalMin = sessions.reduce((a, s) => a + (+s.durationMinutes || 0), 0);
   let chart = `<p class="muted small">No drills logged in these sessions yet.</p>`;
   if (pick) {
     const results = sessions.flatMap((s) => (s.drills || []).filter((d) => d.name === pick).map((d) => ({ t: new Date(s.date), d }))).sort((a, b) => a.t - b.t);
     const metric = results.length ? results[results.length - 1].d.metric : "makes";
-    const pts = results.map(({ t, d }) => ({ t, v: drillValue(d) })).filter((p) => p.v != null);
-    const fmt = (v) => metric === "makes" ? `${Math.round(v)}%` : metric === "sets" ? `${Math.round(v)}% of sets` : metric === "proximity" ? `${fmtN(v)} ft` : fmtN(v);
+    const pts = results.map(({ t, d }) => ({ t, v: metric === "lift" && results.some((r) => Number(r.d.value) > 0) ? (Number(d.value) || null) : drillValue(d) })).filter((p) => p.v != null);
+    const weighted = results.some(({ d }) => Number(d.value) > 0);
+    const fmt = (v) => metric === "makes" ? `${Math.round(v)}%` : metric === "sets" ? `${Math.round(v)}% of sets` : metric === "proximity" ? `${fmtN(v)} ft` : metric === "lift" ? (weighted ? `${fmtN(v)} ${weightUnit()}` : `${Math.round(v)} reps`) : fmtN(v);
     const tmpl = drillTemplate(pick);
     const best = pts.length ? (METRICS[metric].higher ? Math.max(...pts.map((p) => p.v)) : Math.min(...pts.map((p) => p.v))) : null;
-    chart = pts.length ? `${lineChart({ points: pts, smooth: movingAverage(pts, 3), goal: tmpl?.goal, color: CATS[cat].color, fmt, zero: metric === "makes" || metric === "sets", name: METRICS[metric].short })}
-      <div class="spread small"><span>Best: <b class="num">${fmt(best)}</b>${tmpl ? ` · Goal: ${goalText(tmpl)}` : ""}</span>${trendHTML(trend(pts.map((p) => p.v), METRICS[metric].higher))}</div>
+    chart = pts.length ? `${lineChart({ points: pts, smooth: movingAverage(pts, 3), goal: tmpl?.goal, color: CATS[cat].color, fmt, zero: metric === "makes" || metric === "sets", name: metric === "lift" && !results.some((r) => Number(r.d.value) > 0) ? "Total reps" : METRICS[metric].short })}
+      <div class="spread small"><span>Best: <b class="num">${fmt(best)}</b>${tmpl?.goal != null ? ` · Goal: ${goalText(tmpl)}` : ""}</span>${trendHTML(trend(pts.map((p) => p.v), METRICS[metric].higher))}</div>
       <p class="tiny muted">Dots are single sessions; the line is a 3-session average.</p>` : `<p class="muted small">No scored results yet.</p>`;
   }
   const last4 = sessions.filter((s) => new Date(s.date) >= Date.now() - 28 * DAY).length;
   return `<div class="tiles">
     ${tile("Sessions", sessions.length)}${tile("Total time", `${Math.floor(totalMin / 60)}h ${totalMin % 60}m`)}
-    ${cat === "mobility" ? tile("Per week, last 4 weeks", fmtN(last4 / 4)) : ""}
+    ${cat === "mobility" || cat === "strength" ? tile("Per week, last 4 weeks", fmtN(last4 / 4)) : ""}
+    ${cat === "strength" ? tile("Volume, last 4 weeks", Math.round(sessions.filter((s) => new Date(s.date) >= Date.now() - 28 * DAY).reduce((a, s) => a + sessionVolume(s), 0)).toLocaleString(), `${weightUnit()} lifted (sets × reps × weight)`) : ""}
     ${cat === "range" ? tile("Balls hit", sessions.reduce((a, s) => a + (+s.ballsHit || 0), 0).toLocaleString()) : ""}
     ${tile("Avg. rating", fmtN(average(sessions.map((s) => s.rating || 0))) + "★", "", "var(--star)")}
   </div>
@@ -1686,6 +1839,7 @@ const ACTIONS = {
   "practice-filter": (a) => { ui.practiceFilter = a.dataset.k; render(); },
   "drill-library": openLibrary,
   "mobility-library": openMobilityLibrary,
+  "strength-library": openStrengthLibrary,
   "swing-mode": (a) => { ui.swingMode = a.dataset.k; render(); },
   "open-swing": (a) => openSwing(a.dataset.id),
   "add-link": openAddLink,

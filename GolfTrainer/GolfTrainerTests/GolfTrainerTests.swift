@@ -317,3 +317,48 @@ final class CoachVideoTests: XCTestCase {
         XCTAssertNotNil(PrimaryCoaches.coach(named: "Dr. Nik Neal")?.guide)
     }
 }
+
+final class StrengthTests: XCTestCase {
+    func testLiftScoringAndVolume() {
+        XCTAssertEqual(DrillScoring.chartValue(metric: .lift, attempts: 10, successes: 10, value: 135, value2: 6), 135)
+        XCTAssertEqual(DrillScoring.chartValue(metric: .lift, attempts: 3, successes: 2, value: 0, value2: 12), 24, "Bodyweight lifts chart total reps")
+        XCTAssertEqual(DrillScoring.summary(metric: .lift, attempts: 10, successes: 9, value: 60, value2: 10, unit: "kg"), "9/10 × 10 @ 60 kg")
+        XCTAssertEqual(DrillScoring.summary(metric: .lift, attempts: 3, successes: 3, value: 0, value2: 12), "3/3 × 12 @ BW")
+        XCTAssertEqual(StrengthStats.volume(sets: 10, reps: 6, weight: 135), 8100)
+        XCTAssertEqual(StrengthStats.volume(sets: 3, reps: 12, weight: 0), 0)
+    }
+
+    func testPoliquinProgression() {
+        XCTAssertEqual(LiftProgression.suggestedWeight(lastWeight: 135, completedAllSets: true, unit: "lb"), 140)
+        XCTAssertEqual(LiftProgression.suggestedWeight(lastWeight: 60, completedAllSets: true, unit: "kg"), 62.5)
+        XCTAssertEqual(LiftProgression.suggestedWeight(lastWeight: 135, completedAllSets: false, unit: "lb"), 135)
+        XCTAssertTrue(LiftProgression.hint(lastWeight: 135, lastSuccesses: 10, lastAttempts: 10, lastReps: 6, unit: "lb").contains("Poliquin"))
+    }
+
+    func testDraftLiftSetsAndRest() {
+        var d = DraftDrill(template: DrillLibrary.template(named: "Back Squat")!)
+        let workout = Workout.all.first { $0.name.hasPrefix("German Volume Training: Lower") }!
+        d.apply(workout.items[0])
+        XCTAssertEqual(d.attempts, 10)
+        XCTAssertEqual(d.value2, 6)
+        XCTAssertEqual(d.restSeconds, 90)
+        XCTAssertEqual(d.pair, "A")
+        let now = Date(timeIntervalSince1970: 1_000)
+        d.completeLiftSet(now: now)
+        XCTAssertEqual(d.successes, 1)
+        XCTAssertEqual(d.restEnd, now.addingTimeInterval(90))
+        d.undoSet()
+        XCTAssertNil(d.restEnd)
+    }
+
+    func testWorkoutsReferenceLibraryDrillsAndSources() {
+        for workout in Workout.all {
+            for item in workout.items {
+                XCTAssertNotNil(DrillLibrary.template(named: item.drill), "\(workout.name): \(item.drill)")
+            }
+        }
+        XCTAssertEqual(StrengthSources.links.count, 6)
+        XCTAssertTrue(DrillLibrary.strength.allSatisfy { $0.category == .strength && $0.metric == .lift })
+        XCTAssertTrue(DrillLibrary.atgMobility.allSatisfy { $0.source == StrengthSources.atg && $0.category == .mobility })
+    }
+}

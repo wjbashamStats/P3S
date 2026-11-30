@@ -125,3 +125,11 @@ enum HipStats {
         ProgressStats.trend(checks.sorted { $0.date < $1.date }.compactMap(\.average), higherIsBetter: true)
     }
 }
+
+enum StrengthStats {
+    /// Training volume for one exercise: sets done × reps per set × weight. Bodyweight work counts as 0.
+    static func volume(sets: Int, reps: Double, weight: Double) -> Double {
+        guard sets > 0, reps > 0, weight > 0 else { return 0 }
+        return Double(sets) * reps * weight
+    }
+}

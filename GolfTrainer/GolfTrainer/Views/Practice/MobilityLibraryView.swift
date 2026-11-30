@@ -82,6 +82,16 @@ struct MobilityLibraryView: View {
             }
 
             Section {
+                ForEach(DrillLibrary.atgMobility) { template in
+                    row(name: template.name, detail: template.dose, cues: template.instructions, link: nil)
+                }
+            } header: {
+                Text(StrengthSources.atg)
+            } footer: {
+                Text("Hip drills from ATG (Knees Over Toes). Ben Patrick trains hips and core on their own days.")
+            }
+
+            Section {
                 ForEach(DrillLibrary.mobility) { template in
                     row(name: template.name, detail: template.dose, cues: template.instructions, link: nil)
                 }

@@ -42,6 +42,11 @@ struct PracticeHomeView: View {
                     } label: {
                         Label("Hip Mobility Library", systemImage: "figure.flexibility")
                     }
+                    NavigationLink {
+                        StrengthLibraryView()
+                    } label: {
+                        Label("Strength Library", systemImage: "dumbbell")
+                    }
                 }
 
                 if !sessions.isEmpty {
@@ -235,6 +240,7 @@ struct DrillLibraryView: View {
         case .proximity: return "Under \(Int(goal)) ft"
         case .sets: return "Every set"
         case .degrees: return "\(Int(goal))°+ each hip"
+        case .lift: return "—"
         }
     }
 }
