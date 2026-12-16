@@ -177,7 +177,10 @@ function toPlayers_(values, type, firstCol) {
   for (var r = 1; r < values.length; r++) {
     var row = values[r].slice(firstCol);
     var f = {};
-    Object.keys(idx).forEach(function (k) { f[k] = String(row[idx[k]] || '').trim(); });
+    Object.keys(idx).forEach(function (k) { f[k] = tidy_(row[idx[k]]); });
+    if (f.ig) f.ig = cleanIg_(f.ig);
+    if (f.phone) f.phone = cleanPhone_(f.phone);
+    if (f.email) f.email = f.email.replace(/\s+/g, '').toLowerCase();
     if (!f.name) continue;
     var extra = [];
     headers.forEach(function (h, i) {
@@ -189,6 +192,51 @@ function toPlayers_(values, type, firstCol) {
     out.push({ key: key, type: type, f: f, extra: extra, row: r + 1 });
   }
   return out;
+}
+
+// Tabs, non-breaking spaces and doubled spaces → single spaces.
+function tidy_(v) {
+  return String(v == null ? '' : v).replace(/[\t\u00a0\u2007\u202f]+/g, ' ').replace(/ {2,}/g, ' ').trim();
+}
+
+var BLANK_ = /^(n\/?a|none|no|na|-+|\.+|x|nope|don'?t have( one)?|no instagram|not applicable)$/i;
+
+/**
+ * Instagram: blank, "@handle", "handle", "instagram.com/handle", "Player: @a / Parent: @b"
+ * → "@handle" (several joined with ", "). Text that isn't a handle is kept as typed.
+ */
+function cleanIg_(v) {
+  v = tidy_(v);
+  if (!v || BLANK_.test(v)) return '';
+  var raw = v;
+  v = v.replace(/(?:https?:\/\/)?(?:www\.)?(?:instagram\.com|instagr\.am)\/@?([a-z0-9._]+)[^\s,;|]*/gi, '@$1')
+    .replace(/\b(?:player|parent|mom|dad|ig|insta(?:gram)?)\s*[:\-]\s*/gi, ' ');
+  var hasAt = v.indexOf('@') >= 0;
+  // With @: any separator works. Without @: only list separators, so "private account" isn't two handles.
+  var toks = hasAt ? (v.match(/@+[a-z0-9._]+/gi) || []) : v.split(/\s*(?:[,;\/|&]|\band\b)\s*/i);
+  var out = [];
+  toks.forEach(function (tok) {
+    tok = tok.trim().replace(/^@+/, '').replace(/\.+$/, '');
+    if (/^[a-z0-9._]{1,30}$/i.test(tok) && /[a-z]/i.test(tok) && out.indexOf('@' + tok.toLowerCase()) < 0) out.push('@' + tok.toLowerCase());
+  });
+  return out.length ? out.join(', ') : raw;
+}
+
+/**
+ * Phone: "(410) 555-1234", "410.555.1234", "410<tab>555 1234", "+1 410-555-1234",
+ * "4105551234", "1-410-555-1234 ext 2", two numbers in one cell → "(410) 555-1234".
+ * Anything that isn't a 10-digit US number is kept as typed (tidied).
+ */
+function cleanPhone_(v) {
+  v = tidy_(v);
+  if (!v || BLANK_.test(v)) return '';
+  var re = /(?:\+?\s*1[\s.\-()]*)?\(?\s*(\d{3})\s*\)?[\s.\-]*(\d{3})[\s.\-]*(\d{4})(?:\s*(?:ext\.?|x|extension)\s*(\d{1,6}))?/gi;
+  var out = [], m;
+  while ((m = re.exec(v))) {
+    var n = '(' + m[1] + ') ' + m[2] + '-' + m[3] + (m[4] ? ' ext. ' + m[4] : '');
+    if (out.indexOf(n) < 0) out.push(n);
+  }
+  return out.length ? out.join(', ') : v;
 }
 
 function getData() {

@@ -146,7 +146,7 @@ dd{margin:0;overflow-wrap:anywhere}
 
 <main id="vApps">
   <div class="filters">
-    <div><label for="fQ">Search</label><input id="fQ" type="search" placeholder="Name, club, school, parent"></div>
+    <div><label for="fQ">Search</label><input id="fQ" type="search" placeholder="Name, club, parent, phone, @handle"></div>
     <div><label for="fSt">Review status</label>
       <select id="fSt">
         <option value="">Everyone</option>
@@ -330,11 +330,12 @@ function readFilters() {
   renderList();
 }
 function visible() {
-  const q = F.q.trim().toLowerCase();
+  const q = F.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
   let out = S.players.filter(p => {
     const r = rv(p);
     if (F.src && p.type !== F.src) return false;
-    if (q && ![p.f.name, p.f.club, p.f.school, p.f.pname, p.f.email, p.f.ig].join(' ').toLowerCase().includes(q)) return false;
+    if (q && ![p.f.name, p.f.club, p.f.school, p.f.pname, p.f.email, p.f.ig, p.f.phone].join(' ').toLowerCase().includes(q)
+      && !(qd.length >= 3 && String(p.f.phone || '').replace(/\D/g, '').includes(qd))) return false;
     if (F.t && !applied(p).includes(F.t) && !placements(p)[F.t]) return false;
     if (F.g && gradOf(p) !== F.g) return false;
     if (F.p && !posOf(p).includes(F.p)) return false;
@@ -459,7 +460,7 @@ function renderDetail() {
         ${row('dob', esc(f.dob) + (a ? ` <span class="small">(age ${a})</span>` : ''))}
         ${row('hw', esc(f.hw))}${row('club', esc(f.club))}${row('school', esc(f.school))}
         ${row('nums', esc(f.nums))}${row('top', esc(f.top))}${row('bottom', esc(f.bottom))}
-        ${row('ig', esc(f.ig))}${row('ts', esc(f.ts))}
+        ${row('ig', String(f.ig || '').split(', ').map(h => /^@[a-z0-9._]+$/i.test(h) ? `<a href="https://www.instagram.com/${esc(h.slice(1))}/" target="_blank" rel="noopener">${esc(h)}</a>` : esc(h)).join(', '))}${row('ts', esc(f.ts))}
         ${p.extra.map(([h, v]) => `<dt>${esc(h)}</dt><dd>${link(v)}</dd>`).join('')}
       </dl></div>
       <div class="sec"><h3>Parent</h3><dl>${row('pname', esc(f.pname))}${row('email', esc(f.email))}${row('phone', esc(f.phone))}</dl></div>
