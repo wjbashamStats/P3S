@@ -56,6 +56,8 @@ tr.row.unseen td:nth-child(2) b{color:var(--blue2)}
 .chip{display:inline-block;font-size:12px;background:var(--soft);border-radius:20px;padding:2px 9px;margin:1px 3px 1px 0;white-space:nowrap}
 .chip.team{background:#fde6df;color:#8a2a12}
 .chip.cur{background:#dff3e8;color:#0f5c3a}
+.chip.warn{background:#fff1c2;color:#7a5200;text-decoration:underline dotted}
+.warn-t{color:#a15c00;font-size:13px;font-weight:600}
 .stars{color:var(--acc);letter-spacing:1px;white-space:nowrap}
 .stars i{color:#cfd5e1;font-style:normal}
 .count{padding:10px 12px;font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
@@ -75,13 +77,17 @@ dd{margin:0;overflow-wrap:anywhere}
 .rate button{flex:1;padding:6px 0;min-height:44px;font-size:18px}
 .rate button.on{background:var(--acc);border-color:var(--acc);color:#fff}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.place{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+.place{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:10px}
 .place span{font-size:14px}
 .answer{background:var(--bg);border-radius:8px;padding:10px 12px;white-space:pre-wrap}
 
 .rosters{flex:1;overflow:auto;padding:16px 20px 40px}
 .tbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .tbar button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.tbar button{text-align:left;line-height:1.2}
+.tdate{display:block;font-size:12px;font-weight:500;opacity:.75}
+.tinfo{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:4px 0 14px}
+.tinfo span{display:block;font:14px Inter,sans-serif;color:var(--mute);margin-top:2px}
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:start}
 .col{background:#fff;border-radius:12px;border:1px solid var(--line);overflow:hidden}
 .col h3{font-size:24px;padding:12px 14px 2px}
@@ -149,6 +155,7 @@ dd{margin:0;overflow-wrap:anywhere}
         <option value="rated">Rated</option>
         <option value="unplaced">Not placed on a team</option>
         <option value="placed">Placed on a team</option>
+        <option value="outside">Applied outside their class</option>
       </select></div>
     <div><label for="fT">Tournament</label><select id="fT"></select></div>
     <div><label for="fG">Graduating class</label><select id="fG"></select></div>
@@ -178,7 +185,7 @@ dd{margin:0;overflow-wrap:anywhere}
 
 <div class="modal" id="mSettings"><div class="box">
   <h2>Teams &amp; tournaments</h2>
-  <p class="small">Give each team the graduating classes it takes (e.g. 2030, 2031). The board then suggests a team for each player. Tournaments players pick on the form are added automatically; add any others here.</p>
+  <p class="small">Give each team the graduating classes it takes (e.g. 2030, 2031). The board then suggests a team for each player. Tournaments players pick on the form are added automatically, with dates and eligible classes read from the option text. To add another, write it the same way, e.g. “Fall Brawl - October 9-10 2027: Towson, MD: (2031-2033)”.</p>
   <h3 style="font-size:20px;margin:14px 0 8px">Teams</h3>
   <div id="teamRows"></div>
   <button id="bAddTeam">Add team</button>
@@ -220,13 +227,78 @@ try { Object.assign(F, JSON.parse(localStorage.getItem('rb-filters') || '{}')); 
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3500); }
 
 /* ---------- derived values ---------- */
-const splitList = s => String(s || '').split(/\s*[,;\n]\s*/).map(x => x.trim()).filter(Boolean);
 const gradOf = p => (String(p.f.grad || '').match(/\d{4}/) || [''])[0];
 const posOf = p => String(p.f.pos || '').split(/\s*(?:,|\/|&|\band\b)\s*/i).map(x => x.trim()).filter(Boolean).map(x => x[0].toUpperCase() + x.slice(1));
 const rv = p => S.rev[p.key] || {};
 const placements = p => rv(p).placements || {};
 const placedTeams = p => [...new Set(Object.values(placements(p)).filter(Boolean))];
-const tourneys = () => [...new Set([...S.players.flatMap(p => splitList(p.f.tourn)), ...S.extraT])].sort();
+/* TOURNAMENT PARSER START */
+const MONTHS = ['january','february','march','april','may','june','july','august','september','october','november','december'];
+const STARTS = /^\s*\S.*?\s*-\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
+// Split a "Which tournaments" answer into one string per tournament. Commas inside a
+// tournament ("Saratoga Springs, NY", "(2031, 2033, 2035)") stay with it.
+function splitTourneys(s) {
+  const parts = [];
+  let depth = 0, cur = '';
+  for (const ch of String(s || '')) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth = Math.max(0, depth - 1);
+    if ((ch === ',' || ch === ';' || ch === '\n') && depth === 0) { parts.push(cur); cur = ''; } else cur += ch;
+  }
+  parts.push(cur);
+  const out = [];
+  parts.map(x => x.trim()).filter(Boolean).forEach(x => {
+    if (out.length && !STARTS.test(x)) out[out.length - 1] += ', ' + x; else out.push(x);
+  });
+  return out;
+}
+// "Sandstorm Lacrosse Festival - January 16-17 2027: Indio, CA(2031-2034)" →
+// {name, when, where, classes:[...], month, day, year}
+function parseTourney(full) {
+  full = String(full).trim();
+  const m = full.match(/^(.+?)\s*-\s+((january|february|march|april|may|june|july|august|september|october|november|december)\s+(\d{1,2})(?:st|nd|rd|th)?(?:\s*-\s*(\d{1,2}))?(?:,?\s+(\d{4}))?)\s*:?\s*(.*)$/i);
+  if (!m) return { name: full, full, when: '', where: '', classes: [], month: -1, day: 0, year: 0 };
+  let rest = m[7];
+  let clsText = '';
+  const parens = [...rest.matchAll(/\(([^()]*\d{4}[^()]*)\)/g)];
+  if (parens.length) { const p = parens[parens.length - 1]; clsText = p[1]; rest = rest.slice(0, p.index) + rest.slice(p.index + p[0].length); }
+  else { const i = rest.lastIndexOf(':'); if (i >= 0) { clsText = rest.slice(i + 1); rest = rest.slice(0, i); } }
+  const classes = new Set();
+  clsText.replace(/(\d{4})\s*-\s*(\d{4})|(\d{4})/g, (_, a, b, c) => {
+    if (c) classes.add(c); else for (let y = +a; y <= +b && y - a < 20; y++) classes.add(String(y));
+  });
+  return {
+    name: m[1].trim(), full, when: m[2].replace(/\s+\d{4}$/, '').trim(), where: rest.replace(/^[\s:,]+|[\s:,]+$/g, ''),
+    classes: [...classes].sort(), month: MONTHS.indexOf(m[3].toLowerCase()), day: +m[4], year: m[6] ? +m[6] : 0
+  };
+}
+/* TOURNAMENT PARSER END */
+// Catalog of tournaments: name → {when, where, classes, sort}. Built from the answers
+// (newest response wins if the form option changed) plus any extra ones from Settings.
+let CAT = {}, ORDER = [];
+const applied = p => p._t || (p._t = [...new Set(splitTourneys(p.f.tourn).map(x => parseTourney(x).name))]);
+function buildCatalog() {
+  CAT = {};
+  const add = info => { if (!info.name) return; CAT[info.name] = info; };
+  [...S.players].filter(p => p.type === 'app').sort((a, b) => tsVal(a) - tsVal(b))
+    .forEach(p => splitTourneys(p.f.tourn).forEach(x => add(parseTourney(x))));
+  S.players.filter(p => p.type === 'cur').forEach(p => splitTourneys(p.f.tourn).forEach(x => { const i = parseTourney(x); if (!CAT[i.name]) add(i); }));
+  S.extraT.forEach(x => { const i = parseTourney(x); if (!CAT[i.name]) add(i); });
+  const known = Object.values(CAT).filter(i => i.year && i.month >= 0);
+  const base = known.length ? Math.min(...known.map(i => i.year * 12 + i.month)) : 0;
+  Object.values(CAT).forEach(i => {
+    if (i.month >= 0 && !i.year && base) { i.year = Math.floor(base / 12); if (i.year * 12 + i.month < base) i.year++; i.guessed = true; }
+    i.sort = i.month < 0 ? 9e9 : i.year * 10000 + i.month * 100 + i.day;
+  });
+  ORDER = Object.keys(CAT).sort((a, b) => CAT[a].sort - CAT[b].sort || a.localeCompare(b));
+  S.players.forEach(p => delete p._t);
+}
+const tourneys = () => ORDER;
+const fmtClasses = cs => { const n = cs.map(Number), out = []; for (let i = 0; i < n.length; i++) { let j = i; while (j + 1 < n.length && n[j + 1] === n[j] + 1) j++; out.push(j > i + 1 ? n[i] + '–' + n[j] : j === i + 1 ? n[i] + ', ' + n[j] : '' + n[i]); i = j; } return out.join(', '); };
+const tInfo = t => { const i = CAT[t]; if (!i || !i.when) return ''; return [i.when + (i.year ? ' ' + i.year : ''), i.where, i.classes.length ? 'Classes ' + fmtClasses(i.classes) : ''].filter(Boolean).join(' · '); };
+const eligible = (p, t) => { const i = CAT[t], g = gradOf(p); return !i || !i.classes.length || !g || i.classes.includes(g); };
+const outside = p => applied(p).filter(t => !eligible(p, t));
+const teamFits = (team, t) => { const i = CAT[t]; return !i || !i.classes.length || !team.classes.length || team.classes.some(c => i.classes.includes(c)); };
 const suggest = p => S.teams.filter(t => t.classes.includes(gradOf(p))).map(t => t.name);
 const handShort = h => /left/i.test(h) && /right/i.test(h) ? 'Both' : /left/i.test(h) ? 'Left' : /right/i.test(h) ? 'Right' : (h || '');
 function age(dob) {
@@ -263,7 +335,7 @@ function visible() {
     const r = rv(p);
     if (F.src && p.type !== F.src) return false;
     if (q && ![p.f.name, p.f.club, p.f.school, p.f.pname, p.f.email, p.f.ig].join(' ').toLowerCase().includes(q)) return false;
-    if (F.t && !splitList(p.f.tourn).includes(F.t) && !placements(p)[F.t]) return false;
+    if (F.t && !applied(p).includes(F.t) && !placements(p)[F.t]) return false;
     if (F.g && gradOf(p) !== F.g) return false;
     if (F.p && !posOf(p).includes(F.p)) return false;
     if (F.tm && !placedTeams(p).includes(F.tm)) return false;
@@ -273,6 +345,7 @@ function visible() {
     if (F.st === 'rated' && !r.rating) return false;
     if (F.st === 'unplaced' && placedTeams(p).length) return false;
     if (F.st === 'placed' && !placedTeams(p).length) return false;
+    if (F.st === 'outside' && !outside(p).length) return false;
     return true;
   });
   const by = {
@@ -320,14 +393,14 @@ function renderList() {
     return;
   }
   const rows = ps.map(p => {
-    const r = rv(p), tl = splitList(p.f.tourn);
+    const r = rv(p), tl = applied(p);
     return `<tr class="row${r.viewed ? '' : ' unseen'}${S.open === p.key ? ' sel' : ''}" data-k="${esc(p.key)}" tabindex="0">
       <td><span class="dot${r.viewed ? ' seen' : ''}" title="${r.viewed ? 'Viewed' : 'Not viewed yet'}"></span></td>
       <td><b>${esc(p.f.name)}</b>${p.type === 'cur' ? ' <span class="chip cur">Current</span>' : ''}<div class="small">${esc(p.f.club)}</div></td>
       <td>${esc(gradOf(p))}</td>
       <td>${esc(posOf(p).join(', '))}</td>
       <td class="hide-sm">${esc(handShort(p.f.hand))}</td>
-      <td class="hide-sm">${tl.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</td>
+      <td class="hide-sm">${tl.map(t => `<span class="chip${eligible(p, t) ? '' : ' warn'}" title="${esc(tInfo(t))}${eligible(p, t) ? '' : ' — not this player’s class'}">${esc(t)}</span>`).join('')}</td>
       <td><span class="stars">${stars(r.rating)}</span>${r.tier ? `<div class="small">Tier ${esc(r.tier)}</div>` : ''}</td>
       <td>${placedTeams(p).map(t => `<span class="chip team">${esc(t)}</span>`).join('') || `<span class="small">${esc(r.status || 'New')}</span>`}</td>
       <td class="hide-sm small">${esc(String(p.f.ts || '').split(' ')[0])}</td></tr>`;
@@ -351,7 +424,7 @@ function renderDetail() {
   if (!p) { el.classList.remove('open'); return; }
   el.classList.add('open');
   const r = rv(p), f = p.f, a = age(f.dob), pl = placements(p);
-  const ts = [...new Set([...splitList(f.tourn), ...Object.keys(pl)])];
+  const ts = [...new Set([...applied(p), ...Object.keys(pl)])].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
   const others = tourneys().filter(t => !ts.includes(t));
   const sug = suggest(p);
   const teamSel = (t, cur) => `<select data-place="${esc(t)}"><option value="">Not placed</option>${S.teams.map(x => `<option${x.name === cur ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
@@ -375,8 +448,8 @@ function renderDetail() {
       <div class="sec"><h3>Team placement</h3>
         ${S.teams.length ? '' : '<p class="small">Add teams under <b>Teams &amp; tournaments</b> to place players.</p>'}
         ${sug.length ? `<p class="small">Suggested by class: <b>${esc(sug.join(', '))}</b></p>` : ''}
-        ${ts.map(t => `<div class="place"><span>${esc(t)}${splitList(f.tourn).includes(t) ? '' : ' <span class="small">(didn’t apply)</span>'}</span>${teamSel(t, pl[t])}</div>`).join('') || '<p class="small">No tournaments selected on the application.</p>'}
-        ${S.teams.length && sug.length === 1 && ts.some(t => !pl[t]) ? `<button id="dPlaceAll" style="margin-top:4px">Place on ${esc(sug[0])} for all applied tournaments</button>` : ''}
+        ${ts.map(t => `<div class="place"><span><b>${esc(t)}</b>${applied(p).includes(t) ? '' : ' <span class="small">(didn’t apply)</span>'}<br><span class="small">${esc(tInfo(t))}</span>${eligible(p, t) ? '' : `<br><span class="warn-t">Class ${esc(gradOf(p))} isn’t in this tournament’s classes</span>`}</span>${teamSel(t, pl[t])}</div>`).join('') || '<p class="small">No tournaments selected on the application.</p>'}
+        ${S.teams.length && sug.length === 1 && applied(p).some(t => !pl[t] && eligible(p, t)) ? `<button id="dPlaceAll" style="margin-top:4px">Place on ${esc(sug[0])} for every eligible tournament they applied to</button>` : ''}
         ${others.length && S.teams.length ? `<div class="place" style="margin-top:8px"><select id="dOtherT"><option value="">Add another tournament…</option>${others.map(t => `<option>${esc(t)}</option>`).join('')}</select><span></span></div>` : ''}
       </div>
       <div class="sec"><h3>Notes</h3><textarea id="dNotes" placeholder="Film notes, coach feedback, follow-ups">${esc(r.notes || '')}</textarea>
@@ -428,21 +501,23 @@ function renderRosters() {
   }
   const incCur = $('rCur') ? $('rCur').checked : true;
   const onT = S.players.filter(p => placements(p)[rT]);
-  const pool = S.players.filter(p => !placements(p)[rT] && (splitList(p.f.tourn).includes(rT) || (incCur && p.type === 'cur')))
+  const hidden = S.teams.filter(t => !teamFits(t, rT) && !onT.some(p => placements(p)[rT] === t.name));
+  const pool = S.players.filter(p => !placements(p)[rT] && (applied(p).includes(rT) || (incCur && p.type === 'cur' && eligible(p, rT))))
     .sort((a, b) => (rv(b).rating || 0) - (rv(a).rating || 0) || a.f.name.localeCompare(b.f.name));
   const card = (p, team) => {
     const r = rv(p), sug = suggest(p);
     return `<div class="pc"><div class="n" data-k="${esc(p.key)}">${esc(p.f.name)}${p.type === 'cur' ? ' <span class="chip cur">Current</span>' : ''}</div>
-      <div class="small">${esc([gradOf(p), posOf(p).join('/'), handShort(p.f.hand)].filter(Boolean).join(' · '))} <span class="stars">${r.rating ? stars(r.rating) : ''}</span>${r.tier ? ' · Tier ' + esc(r.tier) : ''}</div>
+      <div class="small">${esc([gradOf(p), posOf(p).join('/'), handShort(p.f.hand)].filter(Boolean).join(' · '))} <span class="stars">${r.rating ? stars(r.rating) : ''}</span>${r.tier ? ' · Tier ' + esc(r.tier) : ''}</div>${eligible(p, rT) ? '' : `<div class="warn-t">Class ${esc(gradOf(p))} isn’t eligible here</div>`}
       <select data-move="${esc(p.key)}" aria-label="Team for ${esc(p.f.name)}"><option value="">${team ? 'Remove from team' : 'Place on…'}</option>${S.teams.map(t => `<option value="${esc(t.name)}"${t.name === team ? ' selected' : ''}>${esc(t.name)}${!team && sug.includes(t.name) ? ' (suggested)' : ''}</option>`).join('')}</select></div>`;
   };
   const posCount = list => { const c = {}; list.forEach(p => (posOf(p)[0] ? [posOf(p)[0]] : ['?']).forEach(x => c[x] = (c[x] || 0) + 1)); return Object.entries(c).map(([k, v]) => `<span class="chip">${esc(k)} ${v}</span>`).join(''); };
-  el.innerHTML = `<div class="tbar">${ts.map(t => `<button data-t="${esc(t)}" class="${t === rT ? 'on' : ''}">${esc(t)}</button>`).join('')}
+  el.innerHTML = `<div class="tbar">${ts.map(t => `<button data-t="${esc(t)}" class="${t === rT ? 'on' : ''}" title="${esc(tInfo(t))}">${esc(t)}${CAT[t] && CAT[t].when ? `<span class="tdate">${esc(CAT[t].when.replace(/(\w{3})\w*/, '$1'))}</span>` : ''}</button>`).join('')}
       <label style="display:flex;gap:6px;align-items:center;margin:0 0 0 auto;font-size:14px"><input type="checkbox" id="rCur" style="width:auto;min-height:0"${incCur ? ' checked' : ''}> Show current players in pool</label></div>
+    <div class="tinfo">${esc(rT)}<span>${esc(tInfo(rT) || 'No date or class info in the form option')}</span>${hidden.length ? `<span>Not shown (classes not eligible): ${esc(hidden.map(t => t.name).join(', '))}</span>` : ''}</div>
     <div class="cols">
       <div class="col pool"><h3>Not placed</h3><div class="meta">${pool.length} to place for ${esc(rT)} · best rated first</div>${pool.map(p => card(p, '')).join('') || '<div class="empty">Everyone who applied is placed.</div>'}</div>
-      ${S.teams.map(t => { const m = onT.filter(p => placements(p)[rT] === t.name).sort((a, b) => (posOf(a)[0] || '').localeCompare(posOf(b)[0] || '') || a.f.name.localeCompare(b.f.name));
-        return `<div class="col"><h3>${esc(t.name)}</h3><div class="meta">${m.length} players${t.classes.length ? ' · classes ' + esc(t.classes.join(', ')) : ''}<div class="posbar" style="padding:6px 0 0">${posCount(m)}</div></div>${m.map(p => card(p, t.name)).join('') || '<div class="empty">No one placed yet.</div>'}
+      ${S.teams.filter(t => teamFits(t, rT) || onT.some(p => placements(p)[rT] === t.name)).map(t => { const m = onT.filter(p => placements(p)[rT] === t.name).sort((a, b) => (posOf(a)[0] || '').localeCompare(posOf(b)[0] || '') || a.f.name.localeCompare(b.f.name));
+        return `<div class="col"><h3>${esc(t.name)}</h3><div class="meta">${m.length} player${m.length === 1 ? '' : 's'}${t.classes.length ? ' · classes ' + esc(t.classes.join(', ')) : ''}<div class="posbar" style="padding:6px 0 0">${posCount(m)}</div></div>${m.map(p => card(p, t.name)).join('') || '<div class="empty">No one placed yet.</div>'}
         ${m.length ? `<div class="pc"><button data-copy="${esc(t.name)}" style="width:100%">Copy roster</button></div>` : ''}</div>`; }).join('')}
     </div>`;
 }
@@ -469,7 +544,7 @@ async function saveSettings() {
   const teams = draft.teams.filter(t => t.name.trim()).map(t => ({ name: t.name.trim(), classes: t.classes.split(/[,;\s]+/).filter(Boolean) }));
   const tourn = draft.tourn.map(t => t.trim()).filter(Boolean);
   $('bSetSave').disabled = true;
-  try { const r = await run('saveSettings', teams, tourn); S.teams = r.teams; S.extraT = r.tournaments; $('mSettings').classList.remove('open'); toast('Teams saved'); fillFilters(); renderAll(); }
+  try { const r = await run('saveSettings', teams, tourn); S.teams = r.teams; S.extraT = r.tournaments; buildCatalog(); $('mSettings').classList.remove('open'); toast('Teams saved'); fillFilters(); renderAll(); }
   catch (e) { toast('Could not save: ' + (e && e.message || e)); }
   $('bSetSave').disabled = false;
 }
@@ -497,7 +572,7 @@ async function load() {
     const d = await run('getData');
     Object.assign(S, { players: d.players, rev: d.reviews, teams: d.teams, extraT: d.tournaments, me: d.me, respTab: d.responsesTab });
     $('sub').textContent = `Reading “${d.responsesTab || 'no responses tab found'}” · ${d.players.length} players${d.me ? ' · signed in as ' + d.me : ''}`;
-    fillFilters(); renderAll();
+    buildCatalog(); fillFilters(); renderAll();
   } catch (e) {
     $('sub').textContent = 'Could not load: ' + (e && e.message || e);
     $('list').innerHTML = `<div class="blank"><h2>Couldn’t read the sheet</h2><p>${esc(e && e.message || e)}</p><p>Make sure you have edit access to the spreadsheet, then press Refresh.</p></div>`;
@@ -515,7 +590,7 @@ $('stats').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) ret
 $('tApps').onclick = () => setTab('apps'); $('tRost').onclick = () => setTab('rost');
 $('bRefresh').onclick = load;
 $('bSettings').onclick = openSettings; $('bAdd').onclick = openAdd;
-$('bExport').onclick = async () => { try { const n = await run('exportRosters'); toast(`Wrote ${n} roster spots to the “Rosters” tab`); } catch (e) { toast('Export failed: ' + (e && e.message || e)); } };
+$('bExport').onclick = async () => { try { const n = await run('exportRosters', { order: ORDER, info: Object.fromEntries(ORDER.map(t => [t, { when: CAT[t].when ? CAT[t].when + (CAT[t].year ? ' ' + CAT[t].year : '') : '', where: CAT[t].where || '' }])) }); toast(`Wrote ${n} roster spots to the “Rosters” tab`); } catch (e) { toast('Export failed: ' + (e && e.message || e)); } };
 
 $('list').addEventListener('click', e => { const tr = e.target.closest('tr[data-k]'); if (tr) openPlayer(tr.dataset.k); });
 $('list').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-k]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPlayer(tr.dataset.k); } });
@@ -528,7 +603,7 @@ $('detail').addEventListener('click', e => {
   if (t.id === 'dPrev' || t.id === 'dNext') { const l = visible(), i = l.findIndex(x => x.key === p.key), n = l[i + (t.id === 'dNext' ? 1 : -1)]; if (n) openPlayer(n.key); return; }
   if (t.dataset.rate !== undefined) return save(p, { rating: Number(t.dataset.rate) });
   if (t.id === 'dUnseen') { e.preventDefault(); return save(p, { viewed: false }); }
-  if (t.id === 'dPlaceAll') { const s = suggest(p)[0], pl = {}; splitList(p.f.tourn).forEach(x => { if (!placements(p)[x]) pl[x] = s; }); return save(p, { placements: pl }); }
+  if (t.id === 'dPlaceAll') { const s = suggest(p)[0], pl = {}; applied(p).forEach(x => { if (!placements(p)[x] && eligible(p, x)) pl[x] = s; }); return save(p, { placements: pl }); }
 });
 $('detail').addEventListener('change', e => {
   const p = cur(); if (!p) return;

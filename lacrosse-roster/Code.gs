@@ -106,7 +106,8 @@ function setupSheets() {
 
 function exportRostersMenu() {
   var n = exportRosters();
-  SpreadsheetApp.getUi().alert('Wrote ' + n + ' roster spots to the "' + SH.rosters + '" tab.');
+  SpreadsheetApp.getUi().alert('Wrote ' + n + ' roster spots to the "' + SH.rosters + '" tab. ' +
+    '(Use the button inside the board to also get dates, locations and date order.)');
 }
 
 /* ---------- sheet setup ---------- */
@@ -372,8 +373,13 @@ function addCurrentPlayer(f) {
   });
 }
 
-/** Write every placement to the Rosters tab, one row per player per tournament. */
-function exportRosters() {
+/**
+ * Write every placement to the Rosters tab, one row per player per tournament.
+ * meta (sent by the board) = {order: [tournament names by date], info: {name: {when, where}}}.
+ */
+function exportRosters(meta) {
+  meta = meta || { order: [], info: {} };
+  var rank = function (t) { var i = meta.order.indexOf(t); return i < 0 ? 9999 : i; };
   var d = getData();
   var rows = [];
   d.players.forEach(function (p) {
@@ -381,17 +387,18 @@ function exportRosters() {
     if (!rv) return;
     Object.keys(rv.placements).forEach(function (t) {
       var f = p.f;
-      rows.push([t, rv.placements[t], f.name, f.grad, f.pos, f.hand, f.nums, f.top, f.bottom,
+      var info = meta.info[t] || {};
+      rows.push([t, info.when || '', info.where || '', rv.placements[t], f.name, f.grad, f.pos, f.hand, f.nums, f.top, f.bottom,
         f.club, f.pname, f.email, f.phone, rv.rating || '', p.type === 'cur' ? 'Current' : 'Applicant']);
     });
   });
   rows.sort(function (a, b) {
-    return a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]) || a[2].localeCompare(b[2]);
+    return rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]) || a[3].localeCompare(b[3]) || a[4].localeCompare(b[4]);
   });
   var ss = SpreadsheetApp.getActive();
   var sh = ss.getSheetByName(SH.rosters) || ss.insertSheet(SH.rosters);
   sh.clear();
-  var head = ['Tournament', 'Team', 'Player', 'Class', 'Position', 'Hand', 'Jersey choices',
+  var head = ['Tournament', 'Dates', 'Location', 'Team', 'Player', 'Class', 'Position', 'Hand', 'Jersey choices',
     'Top', 'Bottom', 'Home club', 'Parent', 'Parent email', 'Parent phone', 'Rating', 'Type'];
   sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
   sh.setFrozenRows(1);

@@ -7,6 +7,7 @@ A roster tool that runs inside the Google Sheet that collects your form response
 - **Applications**: reads every form response live from the sheet. You can filter by tournament, graduating class, position, team, tier and review status, and search by name, club, school or parent.
 - **Viewed tracking**: opening a player marks them viewed and records who viewed them and when. Players nobody has opened yet have an orange dot.
 - **Ranking**: a 1–5 star rating, a tier (A / B / C / Develop / Not a fit), a status (New, Reviewing, Invite, Accepted, Waitlist, Declined) and notes.
+- **Tournaments read from the form**: each answer like `Sandstorm Lacrosse Festival - January 16-17 2027: Indio, CA(2031-2034)` gives a tournament name, dates, location and eligible graduating classes. Tournaments are listed in date order. A player who applied to a tournament outside their class gets a yellow chip and a warning, and you can filter for them with **Review status → Applied outside their class**. If a form option changes (e.g. Sandstorm went from 2030–2036 to 2031–2034), the newest response's version is used.
 - **Team placement for each tournament**: a player can be on a different team at each tournament. Each team lists the graduating classes it takes, and the board suggests the matching team.
 - **Rosters view**: pick a tournament to see the "Not placed" pool (best rated first) next to each team's roster, with a count by position. Move players with a dropdown, or copy a roster to paste anywhere.
 - **Current players**: add them with the "Add current player" button, or paste rows into the **Current Players** tab. They're reviewed and placed the same way as applicants.
@@ -52,4 +53,5 @@ Only people the spreadsheet is shared with can see any data. Everyone else gets 
 - New form responses appear when you click **Refresh**.
 - A player's review is linked to their response by submission timestamp + name. Don't edit those two cells in the responses tab, or the player shows up as unreviewed.
 - If a family submits twice, the player appears twice. Review one and set the other's status to Declined, or delete the duplicate response row.
+- Keep the tournament option format `Name - Month Day(s) Year: City, ST: (classes)` when you add new tournaments to the form, so dates and eligibility are picked up. Class lists can be `(2030-2032)`, `(2031, 2033, 2035)`, `(2034 Only)` or `2030-2034`. If an option has no year, the board picks the year that fits the season.
 - Headings are matched by keywords (e.g. "birth", "tournament", "jersey"), so small wording changes to the form are fine. Any extra question you add shows up at the bottom of the player's details.
