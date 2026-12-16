@@ -3,7 +3,7 @@ import SwiftData
 import Charts
 
 enum ProgressScope: String, CaseIterable, Identifiable {
-    case overall, range, shortGame, putting, mobility, strength, rounds
+    case overall, range, shortGame, putting, mobility, strength, launch, rounds
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -13,6 +13,7 @@ enum ProgressScope: String, CaseIterable, Identifiable {
         case .putting: return "Putting"
         case .mobility: return "Mobility"
         case .strength: return "Strength"
+        case .launch: return "Launch monitor"
         case .rounds: return "Rounds"
         }
     }
@@ -57,6 +58,8 @@ struct ProgressDashboardView: View {
                     case .overall:
                         OverallProgressView(sessions: sessions, rounds: rounds, handicaps: handicaps,
                                             swings: swings, lessons: lessons)
+                    case .launch:
+                        LaunchProgressView(sessions: sessions)
                     case .rounds:
                         RoundsProgressView(rounds: rounds, handicaps: handicaps)
                     case .range, .shortGame, .putting, .mobility, .strength:

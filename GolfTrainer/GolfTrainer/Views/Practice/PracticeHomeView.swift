@@ -4,10 +4,15 @@ import SwiftData
 struct PracticeHomeView: View {
     @Query(sort: \PracticeSession.date, order: .reverse) private var sessions: [PracticeSession]
     @State private var newSessionCategory: PracticeCategory?
+    @State private var startingBay = false
 
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    MembershipCard(sessions: sessions) { startingBay = true }
+                }
+
                 Section("Start a session") {
                     ForEach(PracticeCategory.allCases) { category in
                         Button {
@@ -64,6 +69,9 @@ struct PracticeHomeView: View {
             .navigationTitle("Practice")
             .sheet(item: $newSessionCategory) { category in
                 SessionLoggerView(category: category)
+            }
+            .sheet(isPresented: $startingBay) {
+                SessionLoggerView(category: .range, bay: true)
             }
         }
     }
@@ -138,7 +146,11 @@ struct SessionRow: View {
 
     private var subtitle: String {
         let names = session.sortedDrills.map(\.drillName)
-        let prefix = session.intensity.map { "\($0.title) · " } ?? ""
+        var prefix = session.intensity.map { "\($0.title) · " } ?? ""
+        if session.isBay { prefix = "Superstore bay · " + prefix }
+        if !session.launchEntries.isEmpty {
+            prefix += "\(session.launchEntries.count) club\(session.launchEntries.count == 1 ? "" : "s") measured · "
+        }
         if names.isEmpty { return prefix + (session.notes.isEmpty ? "No drills logged" : session.notes) }
         return prefix + names.joined(separator: " · ")
     }
@@ -180,6 +192,16 @@ struct SessionDetailView: View {
                             Text(drill.notes).font(.caption).foregroundStyle(.secondary)
                         }
                     }
+                }
+            }
+            if !session.launchEntries.isEmpty {
+                Section("Launch monitor") { LaunchMonitorTable(entries: session.launchEntries) }
+            }
+            if session.isBay && !session.planDone.isEmpty {
+                Section("Bay plan") {
+                    Text(session.planDone.compactMap { BayPlan.steps.indices.contains($0) ? BayPlan.steps[$0].title : nil }
+                            .joined(separator: " · "))
+                        .font(.subheadline)
                 }
             }
             if !session.notes.isEmpty {

@@ -388,3 +388,70 @@ final class IntensityTests: XCTestCase {
         XCTAssertTrue(d.hint.contains("Light"))
     }
 }
+
+final class SuperstoreTests: XCTestCase {
+    let cal: Calendar = {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "UTC")!
+        return c
+    }()
+
+    func day(_ m: Int, _ d: Int, hour: Int = 12) -> Date {
+        cal.date(from: DateComponents(year: 2026, month: m, day: d, hour: hour))!
+    }
+
+    func testMembershipStatsAndReminder() {
+        var m = PlusMembership(start: day(1, 10))
+        // Two sessions on Feb 1, all four inside the membership year (renews Jan 10, 2027).
+        let bay = [day(2, 1, hour: 9), day(2, 1, hour: 15), day(3, 5), day(12, 30)]
+        var s = MembershipStats.compute(m, bayDates: bay, now: day(6, 1), calendar: cal)
+        XCTAssertEqual(s.sessions, 4)
+        XCTAssertEqual(s.freeDays, 3, "Two sessions on one day use one free session")
+        XCTAssertEqual(s.value, 3 * PlayersClubPlus.bayPrice, accuracy: 0.001)
+        XCTAssertEqual(s.unusedPerks, ["free lesson", "free fitting"])
+        XCTAssertFalse(s.showsReminder)
+
+        m.lessonUsed = true
+        s = MembershipStats.compute(m, bayDates: bay, now: day(12, 1), calendar: cal)
+        XCTAssertEqual(s.value, 3 * PlayersClubPlus.bayPrice + PlayersClubPlus.lessonValue, accuracy: 0.001)
+        XCTAssertEqual(s.unusedPerks, ["free fitting"])
+        XCTAssertTrue(s.showsReminder, "Within 60 days of renewal with a perk unused")
+
+        m.fittingUsed = true
+        XCTAssertFalse(MembershipStats.compute(m, bayDates: bay, now: day(12, 1), calendar: cal).showsReminder)
+        XCTAssertEqual(PlusMembership.decode(m.encoded()), m)
+        XCTAssertNil(PlusMembership.decode(Data()))
+    }
+
+    func testBayPricingNote() {
+        XCTAssertTrue(BayPricing.note(sessionsAlreadyToday: 0).contains("free"))
+        XCTAssertTrue(BayPricing.note(sessionsAlreadyToday: 1).contains("50% off"))
+        XCTAssertEqual(BayPlan.steps.reduce(0) { $0 + $1.minutes }, 60)
+        for name in BayPlan.drills { XCTAssertNotNil(DrillLibrary.template(named: name)) }
+    }
+
+    func testGappingFlagsAndAverages() {
+        let readings = [
+            LaunchReading(date: day(3, 1), club: "7 Iron", carry: 150, total: 157, clubSpeed: 80, ballSpeed: 104),
+            LaunchReading(date: day(4, 1), club: "7 Iron", carry: 154, total: nil, clubSpeed: 82, ballSpeed: nil),
+            LaunchReading(date: day(4, 1), club: "8 Iron", carry: 149, total: nil, clubSpeed: nil, ballSpeed: nil),
+            LaunchReading(date: day(4, 1), club: "Driver", carry: 230, total: 250, clubSpeed: 96, ballSpeed: 141),
+            LaunchReading(date: day(4, 1), club: "5 Iron", carry: 176, total: nil, clubSpeed: nil, ballSpeed: nil),
+            LaunchReading(date: day(4, 1), club: "PW", carry: 118, total: nil, clubSpeed: nil, ballSpeed: nil),
+        ]
+        let rows = Gapping.rows(readings)
+        XCTAssertEqual(rows.map(\.club), ["Driver", "5 Iron", "7 Iron", "8 Iron", "PW"])
+        XCTAssertEqual(rows[2].carry, 152, "Average of the 7-iron's two sessions")
+        XCTAssertEqual(rows[2].sessions, 2)
+        XCTAssertEqual(rows[0].flag, .missing, "Woods and hybrid between Driver and 5 Iron weren't measured")
+        XCTAssertEqual(rows[1].flag, .missing, "6 Iron wasn't measured")
+        XCTAssertEqual(rows[2].flag, .overlap, "7 and 8 iron are 3 yards apart")
+        XCTAssertEqual(rows[3].flag, .missing, "9 Iron wasn't measured")
+        XCTAssertNil(rows[4].gap)
+
+        let hole = Gapping.rows([LaunchReading(date: day(1, 1), club: "8 Iron", carry: 150), LaunchReading(date: day(1, 1), club: "9 Iron", carry: 125)])
+        XCTAssertEqual(hole[0].flag, .hole)
+        XCTAssertEqual(Gapping.smash(ballSpeed: 141, clubSpeed: 96)!, 1.469, accuracy: 0.001)
+        XCTAssertNil(Gapping.smash(ballSpeed: nil, clubSpeed: 96))
+    }
+}

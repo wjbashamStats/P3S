@@ -147,11 +147,11 @@ struct LessonEditorView: View {
 
     private static let formats = ["In person"] + CoachApps.suggestions.filter { $0 != "Other" } + ["Video call", "Other"]
 
-    init(lesson: Lesson?) {
+    init(lesson: Lesson?, format prefillFormat: String? = nil, date prefillDate: Date? = nil) {
         self.lesson = lesson
-        _date = State(initialValue: lesson?.date ?? .now)
+        _date = State(initialValue: lesson?.date ?? prefillDate ?? .now)
         _coachName = State(initialValue: lesson?.coachName ?? (UserDefaults.standard.string(forKey: "lastCoach") ?? ""))
-        _format = State(initialValue: lesson?.format ?? "In person")
+        _format = State(initialValue: lesson?.format ?? prefillFormat ?? "In person")
         _focus = State(initialValue: lesson?.focus ?? "")
         _feedback = State(initialValue: lesson?.feedback ?? "")
         _assignedDrills = State(initialValue: lesson?.assignedDrills ?? "")
@@ -166,7 +166,7 @@ struct LessonEditorView: View {
                 Section {
                     TextField("Coach", text: $coachName)
                     Picker("Format", selection: $format) {
-                        ForEach(Self.formats, id: \.self) { Text($0) }
+                        ForEach(Self.formats + (Self.formats.contains(format) ? [] : [format]), id: \.self) { Text($0) }
                     }
                     DatePicker("Date", selection: $date)
                     TextField("Focus (e.g. takeaway, low point)", text: $focus)

@@ -133,13 +133,21 @@ struct SessionLoggerView: View {
     @State private var showingPicker = false
     @State private var routineLoaded = false
     @State private var intensity: WorkoutIntensity?
+    @State private var isBay = false
+    @State private var planDone: [Int] = []
+    @State private var launchRows: [LaunchDraft] = []
+    @State private var showLaunch = false
+    @State private var bayLocationSet = false
+    @AppStorage(PlusMembership.key) private var membershipData = Data()
     @Query private var coachDrills: [CoachDrill]
     @Query(sort: \PracticeSession.date, order: .reverse) private var pastSessions: [PracticeSession]
     @AppStorage(WeightUnit.key) private var unit = "lb"
 
-    init(category: PracticeCategory) {
+    init(category: PracticeCategory, bay: Bool = false) {
         self.existing = nil
-        self.category = category
+        self.category = bay ? .range : category
+        _isBay = State(initialValue: bay)
+        _showLaunch = State(initialValue: bay)
         _date = State(initialValue: .now)
         _durationMinutes = State(initialValue: 0)
         _durationEdited = State(initialValue: false)
@@ -147,7 +155,9 @@ struct SessionLoggerView: View {
         _location = State(initialValue: UserDefaults.standard.string(forKey: "lastLocation") ?? "")
         _notes = State(initialValue: "")
         _rating = State(initialValue: 3)
-        _drills = State(initialValue: [])
+        _drills = State(initialValue: bay
+            ? BayPlan.drills.compactMap { DrillLibrary.template(named: $0) }.map { DraftDrill(template: $0) }
+            : [])
     }
 
     init(existing session: PracticeSession) {
@@ -161,6 +171,11 @@ struct SessionLoggerView: View {
         _notes = State(initialValue: session.notes)
         _rating = State(initialValue: session.rating)
         _intensity = State(initialValue: session.intensity)
+        _isBay = State(initialValue: session.isBay)
+        _planDone = State(initialValue: session.planDone)
+        let rows = session.launchEntries.map(LaunchDraft.init(entry:)).sorted { Gapping.rank($0.club) < Gapping.rank($1.club) }
+        _launchRows = State(initialValue: rows)
+        _showLaunch = State(initialValue: session.isBay || !rows.isEmpty)
         _drills = State(initialValue: session.sortedDrills.map(DraftDrill.init(result:)))
     }
 
@@ -186,6 +201,46 @@ struct SessionLoggerView: View {
                     }
                     if category == .range {
                         OptionalIntField(title: "Balls hit", value: $ballsHit)
+                    }
+                }
+
+                if isBay {
+                    Section {
+                        Text(BayPricing.note(sessionsAlreadyToday: pastSessions.filter {
+                            $0.isBay && $0.persistentModelID != existing?.persistentModelID && Calendar.current.isDate($0.date, inSameDayAs: date)
+                        }.count))
+                        .font(.subheadline)
+                        ForEach(Array(BayPlan.steps.enumerated()), id: \.offset) { index, step in
+                            Toggle(isOn: Binding(
+                                get: { planDone.contains(index) },
+                                set: { on in planDone = on ? planDone + [index] : planDone.filter { $0 != index } }
+                            )) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("\(step.minutes) min · \(step.title)").font(.subheadline.bold())
+                                    Text(step.what).font(.caption).foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("60-minute bay plan")
+                    }
+                }
+
+                if category == .range {
+                    Section {
+                        if showLaunch {
+                            LaunchMonitorEditor(rows: $launchRows)
+                        } else {
+                            Button {
+                                showLaunch = true
+                            } label: {
+                                Label("Add Launch Monitor Numbers", systemImage: "gauge.with.dots.needle.67percent")
+                            }
+                        }
+                    } header: {
+                        Text("Launch monitor")
+                    } footer: {
+                        if showLaunch { Text("Enter each club's averages from the bay screen.") }
                     }
                 }
 
@@ -233,7 +288,7 @@ struct SessionLoggerView: View {
                         .lineLimit(3...8)
                 }
             }
-            .navigationTitle(existing == nil ? "New \(category.title) Session" : "Edit Session")
+            .navigationTitle(existing != nil ? "Edit Session" : isBay ? "Superstore Bay Session" : "New \(category.title) Session")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -258,6 +313,12 @@ struct SessionLoggerView: View {
         }
         .interactiveDismissDisabled(!drills.isEmpty)
         .onAppear {
+            // A new bay session is at the member's store.
+            if existing == nil && isBay && !bayLocationSet {
+                bayLocationSet = true
+                let store = PlusMembership.decode(membershipData)?.location ?? ""
+                location = store.isEmpty ? PlayersClubPlus.store : store
+            }
             // A new mobility session starts with the starred hip routine.
             if existing == nil && category == .mobility && !routineLoaded {
                 routineLoaded = true
@@ -312,6 +373,15 @@ struct SessionLoggerView: View {
         session.notes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         session.rating = rating
         if let intensity { session.intensity = intensity }
+        session.isBay = isBay
+        session.planDone = planDone.sorted()
+        for old in session.launchEntries { context.delete(old) }
+        session.launchEntries = []
+        for row in launchRows where row.hasNumbers {
+            let entry = row.makeEntry()
+            context.insert(entry)
+            entry.session = session
+        }
 
         for old in session.drills { context.delete(old) }
         session.drills = []

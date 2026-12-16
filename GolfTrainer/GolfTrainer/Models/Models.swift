@@ -21,6 +21,14 @@ final class PracticeSession {
     @Relationship(deleteRule: .nullify, inverse: \SwingVideo.session)
     var swings: [SwingVideo] = []
 
+    /// A PGA TOUR Superstore practice-bay session.
+    var isBay: Bool = false
+    /// Indexes of `BayPlan.steps` ticked off.
+    var planDone: [Int] = []
+
+    @Relationship(deleteRule: .cascade, inverse: \LaunchMonitorEntry.session)
+    var launchEntries: [LaunchMonitorEntry] = []
+
     init(date: Date = .now, category: PracticeCategory) {
         self.date = date
         self.categoryRaw = category.rawValue
@@ -207,4 +215,27 @@ enum DrillScoring {
             return "\(value.formatted(.number.precision(.fractionLength(0...1)))) ft avg"
         }
     }
+}
+
+/// One club's launch monitor averages from a session (typically read off a practice-bay screen).
+@Model
+final class LaunchMonitorEntry {
+    var club: String = ""
+    var shots: Int = 5
+    var carry: Double?
+    var total: Double?
+    var ballSpeed: Double?
+    var clubSpeed: Double?
+    var launch: Double?
+    var spin: Double?
+    /// Yards right (+) or left (−) of the target line.
+    var offline: Double?
+    var session: PracticeSession?
+
+    init(club: String, shots: Int = 5) {
+        self.club = club
+        self.shots = shots
+    }
+
+    var smash: Double? { Gapping.smash(ballSpeed: ballSpeed, clubSpeed: clubSpeed) }
 }
