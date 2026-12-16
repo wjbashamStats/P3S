@@ -196,6 +196,31 @@ nav.tabs button[aria-current="page"] { color: var(--accent); }
 .drill .meter i { display: block; height: 100%; background: var(--accent); }
 .intensity { display: flex; flex-direction: column; gap: 4px; background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
 .intensity input[type=range] { width: 100%; accent-color: var(--accent); }
+.plus-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; border-top: 4px solid var(--accent); }
+.plus-card.plus-empty { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top-width: 1px; }
+.plus-eyebrow { text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-3); font-weight: 600; }
+.plus-title { font-family: var(--font-display); font-size: 24px; letter-spacing: 0.01em; }
+.plus-alert { background: var(--accent-soft); color: var(--ink); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+.perks { display: flex; gap: 6px; flex-wrap: wrap; }
+.perk { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; color: var(--ink-2); }
+.perk.used { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.plan { display: flex; flex-direction: column; gap: 6px; }
+.plan-step { display: flex; gap: 10px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.plan-step input { margin-top: 3px; accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
+.lm-row { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.lm-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 520px) { .lm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.scroll-x { overflow-x: auto; }
+.gap-chart { display: flex; flex-direction: column; gap: 6px; }
+.gap-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 40px 48px; align-items: center; gap: 8px; font-size: 13px; }
+.gap-club { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gap-track { position: relative; height: 18px; }
+.gap-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.gap-total { background: var(--s1); opacity: 0.25; }
+.gap-carry { background: var(--s1); }
+.gap-val { font-weight: 600; text-align: right; }
+.gap-gap { text-align: right; color: var(--ink-3); font-size: 12px; }
+.gap-gap.warn { color: var(--bad); font-weight: 600; }
 .rest-timer { font-family: var(--font-display); font-size: 26px; font-weight: 700; color: var(--ink-2); }
 .rest-timer.ready { color: var(--good); }
 .mm { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
@@ -634,6 +659,57 @@ function swingContext(sw, opts = {}) {
   return lines.join("\n");
 }
 
+// ---------------------------------------------------------------- PGA TOUR Superstore: Players Club Plus and bay sessions
+// Perks as listed on the Players Club Plus page: first practice-bay session each day free (extra ones 50% off),
+// one free fitting a year ($99 listed value), one free lesson a year ($79 listed value), 20% off single lessons.
+const PLUS = { fee: 299.99, bayPrice: 29.99, lessonValue: 79, fittingValue: 99, store: "PGA TOUR Superstore" };
+const membership = () => (S.setting || []).find((x) => x.id === "setting-membership") || null;
+async function saveMembership(m) { await saveRec({ ...m, id: "setting-membership", kind: "setting", date: "2000-01-01T00:00:00.000Z" }); }
+const LM_FIELDS = [["carry", "Carry", "yds"], ["total", "Total", "yds"], ["ballSpeed", "Ball speed", "mph"], ["clubSpeed", "Club speed", "mph"], ["launch", "Launch", "°"], ["spin", "Spin", "rpm"], ["offline", "Offline (+R / −L)", "yds"]];
+const BAY_PLAN = [
+  { min: 5, title: "Warm up", what: "Easy wedges and half swings before the numbers matter." },
+  { min: 15, title: "Gapping", what: "About 5 shots with each club you're checking. Enter the averages from the launch monitor screen below." },
+  { min: 20, title: "Target practice", what: "Target Window: change club and target every shot, with your full routine." },
+  { min: 15, title: "Play the course", what: "Play a round you know, driver then the approach club for each hole. Use the bay's course mode if your store has one." },
+  { min: 5, title: "Wrap up", what: "Note one thing that worked and one thing to work on." },
+];
+const clubRank = (c) => { const i = CLUBS.indexOf(c); return i < 0 ? 99 : i; };
+const dayKey = (d) => new Date(d).toDateString();
+const isBay = (s) => !!s.bay;
+// Bay sessions already logged on the same day (for "free today" vs "50% off").
+const baySessionsOn = (date, excludeId) => S.session.filter((s) => isBay(s) && s.id !== excludeId && dayKey(s.date) === dayKey(date)).length;
+const bayPriceNote = (n) => n === 0 ? "Today's first bay session: free with Players Club Plus." : "You've already used today's free session; extra sessions are 50% off with Plus.";
+// Membership year and perk values.
+function membershipStats(m, now = new Date()) {
+  const start = new Date(m.start); const renew = new Date(start); renew.setFullYear(renew.getFullYear() + 1);
+  const daysLeft = Math.ceil((renew - now) / DAY);
+  const inYear = S.session.filter((s) => isBay(s) && !s.sample && new Date(s.date) >= start && new Date(s.date) < renew);
+  const freeDays = new Set(inYear.map((s) => dayKey(s.date))).size;
+  const bayPrice = Number(m.bayPrice) || PLUS.bayPrice;
+  const value = freeDays * bayPrice + (m.lessonUsed ? PLUS.lessonValue : 0) + (m.fittingUsed ? PLUS.fittingValue : 0);
+  return { start, renew, daysLeft, sessions: inYear.length, freeDays, value, fee: Number(m.fee) || PLUS.fee, bayPrice };
+}
+// Per-club averages from the most recent entries (up to 3), for gapping.
+function gapping(lastN = 3) {
+  const byClub = new Map();
+  for (const s of S.session) for (const r of s.lm || []) {
+    if (!r.club || !(Number(r.carry) > 0)) continue;
+    if (!byClub.has(r.club)) byClub.set(r.club, []);
+    if (byClub.get(r.club).length < lastN) byClub.get(r.club).push(r);
+  }
+  const avg = (rows, k) => { const v = rows.map((r) => Number(r[k])).filter((x) => x > 0); return v.length ? average(v) : null; };
+  const rows = [...byClub.entries()].map(([club, rs]) => ({ club, carry: avg(rs, "carry"), total: avg(rs, "total"), clubSpeed: avg(rs, "clubSpeed"), ballSpeed: avg(rs, "ballSpeed"), n: rs.length }))
+    .sort((a, b) => clubRank(a.club) - clubRank(b.club));
+  rows.forEach((r, i) => {
+    const next = rows[i + 1]; r.gap = next ? r.carry - next.carry : null;
+    // Clubs that sit between these two but haven't been measured (you may simply not have hit them yet).
+    r.unmeasured = next ? CLUBS.slice(clubRank(r.club) + 1, clubRank(next.club)).filter((c) => c !== "Putter") : [];
+    r.flag = r.gap == null ? "" : r.gap < 7 ? "overlap" : r.gap > 20 ? (r.unmeasured.length ? "missing" : "hole") : "";
+  });
+  return rows;
+}
+const smash = (r) => Number(r.ballSpeed) > 0 && Number(r.clubSpeed) > 0 ? Number(r.ballSpeed) / Number(r.clubSpeed) : null;
+
 // ---------------------------------------------------------------- data store: Claude account (db) or this browser
 const KINDS = ["session", "round", "handicap", "swing", "lesson", "mobdrill", "setting"];
 const S = { session: [], round: [], handicap: [], swing: [], lesson: [], mobdrill: [], setting: [] };
@@ -753,6 +829,12 @@ function sampleData() {
     recs.push({ id: newId("round"), kind: "round", sample: true, source: "grint", date: r.date.toISOString(), course: r.course, holes: r.holes, par: r.par, score: r.score, putts: r.putts, fairwaysHit: r.fairwaysHit, fairwaysPossible: r.fairwaysPossible, gir: r.gir, upDowns: r.upDowns, upDownAttempts: r.upDownAttempts, penalties: r.penalties, importKey: r.importKey, notes: "" });
     if (r.handicap != null) recs.push({ id: newId("handicap"), kind: "handicap", sample: true, date: r.date.toISOString(), index: r.handicap, source: "grint" });
   }
+  const sampleClubs = [["Driver", 228, 246, 96, 140, 13, 2700], ["5 Wood", 198, 210, 89, 128, 14, 3700], ["Hybrid", 182, 191, 85, 119, 15, 4200], ["5 Iron", 172, 180, 83, 113, 15, 4800], ["7 Iron", 150, 157, 79, 102, 18, 6300], ["8 Iron", 146, 152, 78, 99, 19, 6900], ["PW", 116, 120, 73, 85, 25, 8600]];
+  for (let b = 0; b < 4; b++) {
+    const gain = 1 + b * 0.012;
+    recs.push({ id: newId("session"), kind: "session", sample: true, bay: true, cat: "range", date: days(40 - b * 11, 12), durationMinutes: 60, ballsHit: 90, location: "Sample Superstore bay", rating: 3 + (b % 2), notes: "", planDone: [0, 1, 2],
+      drills: [], lm: sampleClubs.map(([club, carry, total, clubSpeed, ballSpeed, launch, spin], k) => ({ club, shots: 5, carry: Math.round(carry * gain + ((b + k) % 3) - 1), total: Math.round(total * gain), ballSpeed: Math.round(ballSpeed * gain), clubSpeed: Math.round(clubSpeed * gain), launch, spin, offline: ((b + k) % 5) - 2 })) });
+  }
   const lessonId = newId("lesson");
   recs.push({ id: lessonId, kind: "lesson", sample: true, date: days(12, 10), coach: "Sample Coach", format: "In person", focus: "Shallowing the club in transition", feedback: "Trail elbow gets behind you at the top. Feel the club fall behind your hands and keep pressure in the lead side.", drills: "Pump drill: 3 sets of 10\nSplit-hand swings with a 7-iron", link: "", nextDate: days(-9, 10) });
   recs.push({ id: newId("swing"), kind: "swing", sample: true, date: days(11, 9), club: "7 Iron", angle: "downTheLine", sourceApp: "V1 Golf", link: "https://example.com/sample-lesson", notes: "Sample entry: a link saved from a coaching app. Add your own videos with Add video.", lessonId, images: [], lines: [], checkpoints: [], favorite: false, analysis: "" });
@@ -772,7 +854,7 @@ async function clearSample() {
 
 // ---------------------------------------------------------------- rendering shell
 let tab = "practice";
-const ui = { practiceFilter: "all", swingMode: "swings", clubFilter: "", favOnly: false, scope: "overall", drillPick: {} };
+const ui = { lmClub: "", practiceFilter: "all", swingMode: "swings", clubFilter: "", favOnly: false, scope: "overall", drillPick: {} };
 function render() {
   $$("nav.tabs button").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false"));
   const main = $("#main");
@@ -803,13 +885,13 @@ function sessionSubtitle(s) {
 function sessionRow(s, showCat = true) {
   return `<button class="item" data-act="open-session" data-id="${esc(s.id)}">
     ${showCat ? `<span class="dot" style="background:${CATS[s.cat].color}"></span>` : ""}
-    <span class="grow"><span class="title">${esc(fmtDateTime(s.date))}${s.sample ? ` <span class="tag">Sample</span>` : ""}</span><span class="sub">${esc(CATS[s.cat].title)}${s.intensity ? " · " + intensityOf(s.intensity).title : ""} · ${esc(sessionSubtitle(s))}</span></span>
+    <span class="grow"><span class="title">${esc(fmtDateTime(s.date))}${s.sample ? ` <span class="tag">Sample</span>` : ""}</span><span class="sub">${s.bay ? "Superstore bay" : esc(CATS[s.cat].title)}${s.intensity ? " · " + intensityOf(s.intensity).title : ""}${(s.lm || []).length ? ` · ${s.lm.length} club${s.lm.length === 1 ? "" : "s"} measured` : ""} · ${esc(sessionSubtitle(s))}</span></span>
     <span class="right num muted">${s.durationMinutes || 0}m</span></button>`;
 }
 VIEWS_practice = function () {
   const counts = Object.fromEntries(CAT_KEYS.map((c) => [c, S.session.filter((s) => s.cat === c)]));
   const filtered = ui.practiceFilter === "all" ? S.session : counts[ui.practiceFilter];
-  return `
+  return `${membershipCard()}
   <section class="section">
     <h2>Start a session</h2>
     <div class="starts">${CAT_KEYS.map((c) => {
@@ -829,19 +911,90 @@ VIEWS_practice = function () {
   </section>`;
 };
 
+function membershipCard() {
+  const m = membership();
+  if (!m) return `<div class="plus-card plus-empty"><div><b>PGA TOUR Superstore membership</b><p class="small muted">Add Players Club Plus to track your free daily bay sessions, free lesson and free fitting.</p></div><button class="btn" data-act="edit-membership">Add membership</button></div>`;
+  const st = membershipStats(m); const today = baySessionsOn(new Date(), null);
+  const unused = [!m.lessonUsed ? "free lesson" : "", !m.fittingUsed ? "free fitting" : ""].filter(Boolean);
+  const perk = (label, used, when) => `<span class="perk ${used ? "used" : ""}">${used ? "✓" : "○"} ${label}${used && when ? ` · ${esc(fmtDate(when, { month: "short", day: "numeric" }))}` : ""}</span>`;
+  return `<section class="plus-card">
+    <div class="spread"><div><div class="tiny plus-eyebrow">${esc(m.location || PLUS.store)}</div><b class="plus-title">Players Club Plus</b></div>
+      <button class="btn sm" data-act="edit-membership">Edit</button></div>
+    ${st.daysLeft <= 60 && st.daysLeft > 0 && unused.length ? `<p class="plus-alert">${st.daysLeft} days left to use your ${unused.join(" and ")}. Renews ${esc(fmtDate(st.renew))}.</p>` : ""}
+    ${st.daysLeft <= 0 ? `<p class="plus-alert">Your membership year ended ${esc(fmtDate(st.renew))}. Update the start date if you renewed.</p>` : ""}
+    <div class="perks">${perk("Free lesson", m.lessonUsed, m.lessonDate)}${perk("Free fitting", m.fittingUsed, m.fittingDate)}<span class="perk">${st.freeDays} free bay day${st.freeDays === 1 ? "" : "s"}</span></div>
+    <p class="small">${today === 0 ? "Today's bay session is free." : "Today's free session is used; extra sessions are 50% off."} Value so far <b class="num">$${Math.round(st.value)}</b> of the <span class="num">$${Math.round(st.fee)}</span> fee · renews ${esc(fmtDate(st.renew, { month: "short", day: "numeric", year: "numeric" }))}</p>
+    <div class="row"><button class="btn primary" data-act="bay-session">Start bay session</button></div>
+  </section>`;
+}
+function openMembership() {
+  const m = membership() || { start: toDateInput(new Date()), fee: PLUS.fee, bayPrice: PLUS.bayPrice, location: "", lessonUsed: false, lessonDate: "", fittingUsed: false, fittingDate: "", fittingType: "", fittingNotes: "" };
+  openSheet((el) => {
+    el.innerHTML = sheetFrame("Players Club Plus", `<button class="btn primary sm" data-k="save">Save</button>`, `
+      <p class="small muted">Perks as listed by PGA TOUR Superstore: your first practice-bay session each day is free and extra ones are 50% off, plus one free fitting and one free lesson a year and 20% off single lessons. Check your welcome email for your exact terms.</p>
+      <div class="form">
+        <label class="field"><span>Membership start</span><input type="date" id="mb-start" value="${esc(toDateInput(m.start))}"></label>
+        <label class="field"><span>Your store</span><input id="mb-loc" value="${esc(m.location || "")}" placeholder="e.g. PGA TOUR Superstore, Scottsdale"></label>
+        <label class="field"><span>Annual fee ($)</span><input type="number" step="0.01" id="mb-fee" value="${m.fee ?? PLUS.fee}"></label>
+        <label class="field"><span>Your store's bay price ($/hour)</span><input type="number" step="0.01" id="mb-bay" value="${m.bayPrice ?? PLUS.bayPrice}"></label>
+      </div>
+      <div class="section"><h3>Free lesson</h3>
+        <label class="check"><input type="checkbox" id="mb-lesson" ${m.lessonUsed ? "checked" : ""}> Used</label>
+        <label class="field"><span>Date</span><input type="date" id="mb-lesson-date" value="${esc(m.lessonDate || "")}"></label>
+        <button class="btn sm" data-k="to-lessons">Add it to Lessons</button>
+      </div>
+      <div class="section"><h3>Free fitting</h3>
+        <label class="check"><input type="checkbox" id="mb-fit" ${m.fittingUsed ? "checked" : ""}> Used</label>
+        <div class="form">
+          <label class="field"><span>Date</span><input type="date" id="mb-fit-date" value="${esc(m.fittingDate || "")}"></label>
+          <label class="field"><span>Fitting for</span><select id="mb-fit-type">${["", "Driver", "Irons", "Putter"].map((t) => `<option value="${t}" ${m.fittingType === t ? "selected" : ""}>${t || "Not set"}</option>`).join("")}</select></label>
+          <label class="field full"><span>Fitting notes</span><textarea id="mb-fit-notes" placeholder="Head, shaft, loft, lie, before and after numbers">${esc(m.fittingNotes || "")}</textarea></label>
+        </div>
+      </div>
+      ${membership() ? `<div class="row"><button class="btn danger" data-k="del">Remove membership</button></div>` : ""}`);
+    const read = () => ({
+      start: $("#mb-start", el).value || toDateInput(new Date()), location: $("#mb-loc", el).value.trim(),
+      fee: parseFloat($("#mb-fee", el).value) || PLUS.fee, bayPrice: parseFloat($("#mb-bay", el).value) || PLUS.bayPrice,
+      lessonUsed: $("#mb-lesson", el).checked, lessonDate: $("#mb-lesson-date", el).value,
+      fittingUsed: $("#mb-fit", el).checked, fittingDate: $("#mb-fit-date", el).value, fittingType: $("#mb-fit-type", el).value, fittingNotes: $("#mb-fit-notes", el).value.trim(),
+    });
+    $("#mb-lesson", el).addEventListener("change", (e) => { if (e.target.checked && !$("#mb-lesson-date", el).value) $("#mb-lesson-date", el).value = toDateInput(new Date()); });
+    $("#mb-fit", el).addEventListener("change", (e) => { if (e.target.checked && !$("#mb-fit-date", el).value) $("#mb-fit-date", el).value = toDateInput(new Date()); });
+    el.addEventListener("click", async (e) => {
+      const b = e.target.closest("[data-k]"); if (!b) return;
+      if (b.dataset.k === "save") { await saveMembership(read()); closeSheet(); render(); toast("Membership saved."); }
+      if (b.dataset.k === "to-lessons") {
+        const v = read(); if (!v.lessonUsed) { v.lessonUsed = true; v.lessonDate = v.lessonDate || toDateInput(new Date()); }
+        await saveMembership(v); closeSheet();
+        openLesson(null, { format: "PGA TOUR Superstore (free Plus lesson)", date: new Date((v.lessonDate || toDateInput(new Date())) + "T12:00").toISOString() });
+      }
+      if (b.dataset.k === "del") {
+        if (b.dataset.armed) { const cur = membership(); if (cur) await removeRec(cur); closeSheet(); render(); toast("Membership removed."); }
+        else { b.dataset.armed = "1"; b.textContent = "Tap again to remove"; }
+      }
+    });
+  });
+}
+
 // session logger ---------------------------------------------------
-function openLogger(cat, existing) {
+function openLogger(cat, existing, opts = {}) {
   const draft = existing ? JSON.parse(JSON.stringify(existing)) : {
     id: newId("session"), kind: "session", cat, date: new Date().toISOString(), durationMinutes: null, ballsHit: null,
     location: (() => { try { return localStorage.getItem("golf-last-location") || ""; } catch (e) { return ""; } })(), rating: 3, notes: "", drills: [],
   };
+  if (!existing && opts.bay) {
+    draft.bay = true; draft.planDone = []; draft.lm = [];
+    draft.location = membership()?.location || PLUS.store;
+    for (const name of ["Target Window", "Play the Course"]) { const t = drillTemplate(name); if (t) draft.drills.push(newDrillFrom(t)); }
+  }
+  let lmOpen = !!(draft.bay || (draft.lm && draft.lm.length));
   draft.drills.forEach((d) => { d.reps = drillTemplate(d.name)?.reps || d.attempts; d.hist = []; });
   const loadRoutine = () => { let n = 0; for (const name of routineNames()) { const t = drillTemplate(name); if (t && !draft.drills.some((d) => d.name === name)) { draft.drills.push(newDrillFrom(t)); n++; } } return n; };
   if (!existing && cat === "mobility") loadRoutine();
   const openedAt = Date.now();
   let picking = false;
   openSheet((el) => {
-    el.innerHTML = sheetFrame(existing ? "Edit session" : `New ${CATS[draft.cat].title} session`, `<button class="btn primary sm" data-l="save">Save</button>`, `
+    el.innerHTML = sheetFrame(existing ? "Edit session" : draft.bay ? "Superstore bay session" : `New ${CATS[draft.cat].title} session`, `<button class="btn primary sm" data-l="save">Save</button>`, `
       <div class="form">
         <label class="field"><span>Date</span><input type="datetime-local" id="lg-date" value="${toLocalInput(draft.date)}"></label>
         <label class="field"><span>Location</span><input id="lg-loc" value="${esc(draft.location)}" placeholder="Optional"></label>
@@ -849,7 +1002,10 @@ function openLogger(cat, existing) {
         <label class="field"><span>Duration (minutes)</span><input type="number" min="0" inputmode="numeric" id="lg-dur" value="${draft.durationMinutes ?? ""}" placeholder="${existing ? "" : "Uses the timer"}"></label>
         ${draft.cat === "range" ? `<label class="field"><span>Balls hit</span><input type="number" min="0" inputmode="numeric" id="lg-balls" value="${draft.ballsHit ?? ""}" placeholder="Optional"></label>` : ""}
       </div>
+      ${draft.bay ? `<p class="notice">${bayPriceNote(baySessionsOn(draft.date, draft.id))}</p>
+        <div class="section"><h3>60-minute bay plan</h3><div class="plan">${BAY_PLAN.map((b, k) => `<label class="plan-step"><input type="checkbox" data-plan="${k}" ${(draft.planDone || []).includes(k) ? "checked" : ""}><span><b>${b.min} min · ${esc(b.title)}</b><br><span class="small muted">${esc(b.what)}</span></span></label>`).join("")}</div></div>` : ""}
       ${draft.intensity ? `<p class="small muted" id="lg-int-tag">Intensity: <b>${intensityOf(draft.intensity).title}</b></p>` : `<p class="small muted" id="lg-int-tag" hidden></p>`}
+      ${draft.cat === "range" ? `<div class="section" id="lg-lm"></div>` : ""}
       <div class="section"><div class="spread"><h3>Drills</h3>${draft.cat === "mobility" ? `<button class="btn sm" data-l="routine">Load my hip routine</button>` : ""}</div><div id="lg-drills" class="section"></div>
         <div id="lg-picker"></div>
       </div>
@@ -862,8 +1018,19 @@ function openLogger(cat, existing) {
       $("#lg-picker", el).innerHTML = picking ? drillPicker(draft.cat) : `<button class="btn" data-l="pick">+ Add drill</button>`;
       const tag = $("#lg-int-tag", el); if (tag && draft.intensity) { tag.hidden = false; tag.innerHTML = `Intensity: <b>${intensityOf(draft.intensity).title}</b>`; }
     };
+    const drawLM = () => {
+      const box = $("#lg-lm", el); if (!box) return;
+      if (!lmOpen) { box.innerHTML = `<button class="btn sm" data-l="lm-open">+ Add launch monitor numbers</button>`; return; }
+      draft.lm = draft.lm || [];
+      const used = new Set(draft.lm.map((r) => r.club));
+      box.innerHTML = `<div class="spread"><h3>Launch monitor</h3><span class="tiny muted">Averages per club from the bay screen</span></div>
+        ${draft.lm.map((r, i) => `<div class="lm-row"><div class="spread"><b>${esc(r.club)}</b><span class="tiny muted num">${smash(r) ? "Smash " + smash(r).toFixed(2) : ""}</span><button class="btn ghost sm danger" data-l="lm-rm" data-i="${i}">Remove</button></div>
+          <div class="lm-grid"><label class="field"><span>Shots</span><input type="number" min="1" inputmode="numeric" data-lm="shots" data-i="${i}" value="${r.shots ?? ""}"></label>
+          ${LM_FIELDS.map(([k, label, unit]) => `<label class="field"><span>${label}${unit ? ` (${unit})` : ""}</span><input type="number" step="any" inputmode="decimal" data-lm="${k}" data-i="${i}" value="${r[k] ?? ""}"></label>`).join("")}</div></div>`).join("")}
+        <div class="row"><select class="inp" style="width:auto" id="lm-club" aria-label="Club to add">${CLUBS.filter((c) => c !== "Putter" && !used.has(c)).map((c) => `<option>${c}</option>`).join("")}</select><button class="btn sm" data-l="lm-add">Add club</button></div>`;
+    };
     const drawStars = () => { $("#lg-stars", el).innerHTML = [1, 2, 3, 4, 5].map((i) => `<button data-l="star" data-i="${i}" aria-label="${i} star${i > 1 ? "s" : ""}">${i <= draft.rating ? "★" : "☆"}</button>`).join(""); };
-    drawDrills(); drawStars();
+    drawDrills(); drawStars(); drawLM();
     const tick = setInterval(() => {
       const t = $("#lg-timer", el); if (t) { const s = Math.floor((Date.now() - openedAt) / 1000); t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
       $$("[data-rest-end]", el).forEach((r) => { r.textContent = restText(+r.dataset.restEnd); r.classList.toggle("ready", +r.dataset.restEnd <= Date.now()); });
@@ -871,6 +1038,9 @@ function openLogger(cat, existing) {
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-l]"); if (!b) return;
       const i = +b.dataset.i; const d = draft.drills[i];
+      if (b.dataset.l === "lm-open") { lmOpen = true; drawLM(); return; }
+      if (b.dataset.l === "lm-add") { const c = $("#lm-club", el)?.value; if (c) { draft.lm.push({ club: c, shots: 5 }); draft.lm.sort((a, z) => clubRank(a.club) - clubRank(z.club)); drawLM(); } return; }
+      if (b.dataset.l === "lm-rm") { draft.lm.splice(i, 1); drawLM(); return; }
       switch (b.dataset.l) {
         case "make": d.attempts++; d.successes++; d.hist.push(1); break;
         case "miss": d.attempts++; d.hist.push(0); break;
@@ -905,12 +1075,15 @@ function openLogger(cat, existing) {
       }
       drawDrills();
     });
+    el.addEventListener("change", (e) => { if (e.target.dataset.plan != null) e.target.dispatchEvent(new Event("input", { bubbles: true })); });
     el.addEventListener("input", (e) => {
       if (e.target.id === "lg-intensity") {
         const lv = INTENSITIES[+e.target.value] || INTENSITIES[2]; setSavedIntensity(lv.key);
         $("#lg-int-name", el).textContent = lv.title; $("#lg-int-about", el).textContent = lv.about; e.target.setAttribute("aria-valuetext", lv.title);
         return;
       }
+      if (e.target.dataset.lm) { const r = draft.lm[+e.target.dataset.i]; const v = e.target.value; r[e.target.dataset.lm] = v === "" ? null : Number(v); const sm = e.target.closest(".lm-row")?.querySelector(".tiny"); if (sm) sm.textContent = smash(r) ? "Smash " + smash(r).toFixed(2) : ""; return; }
+      if (e.target.dataset.plan != null) { const k = +e.target.dataset.plan; draft.planDone = (draft.planDone || []).filter((x) => x !== k); if (e.target.checked) draft.planDone.push(k); return; }
       const f = e.target.dataset.f; if (!f) return;
       const d = draft.drills[+e.target.dataset.i];
       if (f === "value") d.value = Number(e.target.value) || 0;
@@ -930,6 +1103,7 @@ function openLogger(cat, existing) {
       draft.notes = $("#lg-notes", el).value.trim();
       const rec = JSON.parse(JSON.stringify(draft));
       rec.drills = rec.drills.map(({ hist, reps, hint, restEnd, ...d }) => ({ ...d, successes: Math.min(d.successes, d.attempts) }));
+      if (rec.lm) rec.lm = rec.lm.filter((r) => r.club && LM_FIELDS.some(([k]) => r[k] != null));
       try { if (rec.location) localStorage.setItem("golf-last-location", rec.location); } catch (e) { /* ignore */ }
       await saveRec(rec);
       closeSheet(); render(); toast("Session saved.");
@@ -1119,6 +1293,8 @@ function openSession(id) {
       </div>
       ${s.location ? `<p class="muted small">${esc(s.location)}</p>` : ""}
       <div class="section"><h3>Drills</h3>${(s.drills || []).length ? `<div class="list">${s.drills.map((d) => `<div class="item" style="cursor:default"><span class="grow"><span class="title">${esc(d.name)}</span>${d.notes ? `<span class="sub">${esc(d.notes)}</span>` : ""}</span><span class="right num">${esc(drillSummary(d))}</span></div>`).join("")}</div>` : `<p class="muted">No drills logged.</p>`}</div>
+      ${(s.lm || []).length ? `<div class="section"><h3>Launch monitor</h3><div class="scroll-x"><table><thead><tr><th>Club</th><th>Shots</th>${LM_FIELDS.map(([, l, u]) => `<th>${esc(l)}${u ? ` (${u})` : ""}</th>`).join("")}<th>Smash</th></tr></thead><tbody>${s.lm.map((r) => `<tr><td>${esc(r.club)}</td><td>${r.shots ?? ""}</td>${LM_FIELDS.map(([k]) => `<td>${r[k] ?? ""}</td>`).join("")}<td>${smash(r) ? smash(r).toFixed(2) : ""}</td></tr>`).join("")}</tbody></table></div></div>` : ""}
+      ${s.bay && (s.planDone || []).length ? `<p class="small muted">Plan: ${BAY_PLAN.filter((_, k) => s.planDone.includes(k)).map((b) => esc(b.title)).join(" · ")}</p>` : ""}
       ${s.notes ? `<div class="section"><h3>Notes</h3><p>${esc(s.notes)}</p></div>` : ""}
       ${swings.length ? `<div class="section"><h3>Swings</h3><div class="list">${swings.map(swingRow).join("")}</div></div>` : ""}
       <div class="row"><button class="btn danger" data-l="del">Delete session</button></div>`);
@@ -1494,9 +1670,9 @@ function lessonsView() {
     }).join("")}</div>` : `<div class="empty"><p><b>No lessons yet.</b></p><p class="muted small">Record what your coach saw, the drills they gave you, and the swings that go with them.</p></div>`}
   </section>`;
 }
-function openLesson(id) {
+function openLesson(id, prefill = null) {
   const existing = id ? byId("lesson", id) : null;
-  const l = existing ? { ...existing } : { id: newId("lesson"), kind: "lesson", date: new Date().toISOString(), coach: (() => { try { return localStorage.getItem("golf-last-coach") || ""; } catch (e) { return ""; } })(), format: "In person", focus: "", feedback: "", drills: "", link: "", nextDate: null };
+  const l = existing ? { ...existing } : { id: newId("lesson"), kind: "lesson", date: new Date().toISOString(), coach: (() => { try { return localStorage.getItem("golf-last-coach") || ""; } catch (e) { return ""; } })(), format: "In person", focus: "", feedback: "", drills: "", link: "", nextDate: null, ...(prefill || {}) };
   openSheet((el) => {
     const swings = S.swing.filter((w) => w.lessonId === l.id);
     el.innerHTML = sheetFrame(existing ? lessonTitle(l) : "New lesson", `<button class="btn primary sm" data-k="save">Save</button>`, `
@@ -1641,11 +1817,12 @@ function openImport() {
 
 // ---------------------------------------------------------------- PROGRESS
 VIEWS_progress = function () {
-  const scopes = [["overall", "Overall"], ["range", "Range"], ["shortGame", "Short Game"], ["putting", "Putting"], ["mobility", "Mobility"], ["strength", "Strength"], ["rounds", "Rounds"]];
+  const scopes = [["overall", "Overall"], ["range", "Range"], ["shortGame", "Short Game"], ["putting", "Putting"], ["mobility", "Mobility"], ["strength", "Strength"], ["lm", "Launch monitor"], ["rounds", "Rounds"]];
   const head = `<div class="chips">${scopes.map(([k, t]) => `<button class="chip" data-act="scope" data-k="${k}" aria-pressed="${ui.scope === k}">${t}</button>`).join("")}</div>`;
   let body = "";
   if (ui.scope === "overall") body = overallView();
   else if (ui.scope === "rounds") body = roundsProgress();
+  else if (ui.scope === "lm") body = launchProgress();
   else body = categoryProgress(ui.scope);
   const hasSample = allRecords().some((r) => r.sample);
   return head + body + (hasSample ? `<div class="notice spread"><span>Sample data is showing alongside your own.</span><button class="btn sm" data-act="clear-sample">Remove sample data</button></div>` : "");
@@ -1742,6 +1919,51 @@ function categoryProgress(cat) {
     ${names.length > 1 ? `<select class="inp" style="width:auto" data-change="drill-pick" data-cat="${cat}" aria-label="Choose drill">${names.map((n) => `<option ${n === pick ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>` : ""}</div>
     ${chart}</div>`;
 }
+function gappingChart(rows) {
+  // HTML rows rather than SVG, so labels stay readable at phone width.
+  const max = Math.max(...rows.map((r) => r.total || r.carry)) * 1.02;
+  const pct = (v) => Math.max(0, Math.min(100, (v / max) * 100)).toFixed(1);
+  return `<div class="gap-chart" role="list" aria-label="Carry distance by club">${rows.map((r) => {
+    const warn = r.flag === "overlap" || r.flag === "hole";
+    return `<div class="gap-row" role="listitem" title="${esc(`${r.club}: carry ${Math.round(r.carry)} yds${r.total ? `, total ${Math.round(r.total)}` : ""}${r.clubSpeed ? `, club speed ${Math.round(r.clubSpeed)} mph` : ""} (last ${r.n})`)}">
+      <span class="gap-club">${esc(r.club)}</span>
+      <span class="gap-track">${r.total ? `<i class="gap-total" style="width:${pct(r.total)}%"></i>` : ""}<i class="gap-carry" style="width:${pct(r.carry)}%"></i></span>
+      <span class="gap-val num">${Math.round(r.carry)}</span>
+      <span class="gap-gap num ${warn ? "warn" : ""}">${r.gap == null ? "" : `${warn ? "⚠ " : ""}${Math.round(r.gap)}`}</span>
+    </div>`;
+  }).join("")}<div class="gap-row gap-head"><span></span><span class="tiny muted">carry (yds)</span><span></span><span class="tiny muted">gap</span></div></div>
+    ${dataTable(["Club", "Carry", "Total", "Club speed", "Gap to next", "Sessions"], rows.map((r) => [r.club, Math.round(r.carry), r.total ? Math.round(r.total) : "", r.clubSpeed ? Math.round(r.clubSpeed) : "", r.gap == null ? "" : Math.round(r.gap), r.n]))}`;
+}
+function launchProgress() {
+  const rows = gapping();
+  const m = membership(); const st = m ? membershipStats(m) : null;
+  if (!rows.length) return `<div class="empty"><p><b>No launch monitor numbers yet.</b></p><p class="muted small">Start a bay session (or any Range session), tap “Add launch monitor numbers”, and enter each club's averages from the screen. Your gapping chart and club trends show up here.</p>${m ? `<button class="btn primary" data-act="bay-session">Start bay session</button>` : ""}</div>`;
+  const clubs = rows.map((r) => r.club);
+  const pick = clubs.includes(ui.lmClub) ? ui.lmClub : (clubs.includes("Driver") ? "Driver" : clubs[0]);
+  const hist = S.session.flatMap((s) => (s.lm || []).filter((r) => r.club === pick).map((r) => ({ t: new Date(s.date), r }))).sort((a, b) => a.t - b.t);
+  const carry = hist.filter((h) => Number(h.r.carry) > 0).map((h) => ({ t: h.t, v: Number(h.r.carry) }));
+  const total = hist.filter((h) => Number(h.r.total) > 0).map((h) => ({ t: h.t, v: Number(h.r.total) }));
+  const speed = hist.filter((h) => Number(h.r.clubSpeed) > 0).map((h) => ({ t: h.t, v: Number(h.r.clubSpeed) }));
+  const flags = rows.filter((r) => r.flag === "overlap" || r.flag === "hole");
+  const missing = rows.filter((r) => r.flag === "missing");
+  const drv = rows.find((r) => r.club === "Driver");
+  return `<div class="tiles">
+    ${tile("Clubs measured", rows.length)}
+    ${drv ? tile("Driver carry", Math.round(drv.carry) + " yds", drv.clubSpeed ? `${Math.round(drv.clubSpeed)} mph club speed` : "") : ""}
+    ${tile("Bay sessions", S.session.filter(isBay).length, st ? `${st.sessions} this membership year` : "")}
+    ${st ? tile("Membership value", "$" + Math.round(st.value), `of $${Math.round(st.fee)} fee`) : ""}
+  </div>
+  <div class="card"><div class="spread"><h3>Gapping: carry by club</h3><div class="legend"><span><i class="dot" style="background:var(--s1)"></i>Carry</span><span><i class="dot" style="background:var(--s1);opacity:.3"></i>Total</span></div></div>
+    ${gappingChart(rows)}
+    <p class="tiny muted">Average of each club's last 3 sessions. A common rule of thumb is about 10–15 yards between irons; gaps under 7 or over 20 yards are flagged.</p>
+    ${flags.length ? flags.map((r) => { const next = rows[rows.indexOf(r) + 1]; return `<p class="small" style="color:var(--bad)">⚠ ${esc(r.club)} → ${esc(next.club)}: ${Math.round(r.gap)} yds. ${r.flag === "overlap" ? "These go about the same distance; worth asking about at your fitting." : "A big hole; a club in between could help."}</p>`; }).join("") : `<p class="small" style="color:var(--good)">Measured gaps all fall between 7 and 20 yards.</p>`}
+    ${missing.length ? `<p class="small muted">Not measured yet: ${[...new Set(missing.flatMap((r) => r.unmeasured))].map(esc).join(", ")}. Add them next bay session to complete the chart.</p>` : ""}
+  </div>
+  <div class="card"><div class="spread"><h3>${esc(pick)} over time</h3><select class="inp" style="width:auto" data-change="lm-club" aria-label="Choose club">${clubs.map((c) => `<option ${c === pick ? "selected" : ""}>${esc(c)}</option>`).join("")}</select></div>
+    ${carry.length ? lineChart({ points: carry, color: "var(--s1)", name: "Carry", extra: total.length ? [{ points: total, color: "var(--s2)", name: "Total" }] : [], fmt: (v) => `${Math.round(v)} yds` }) + `<div class="legend"><span><i class="dot" style="background:var(--s1)"></i>Carry</span>${total.length ? `<span><i class="dot" style="background:var(--s2)"></i>Total</span>` : ""}</div>` : `<p class="muted small">No carry numbers for this club yet.</p>`}
+    ${speed.length >= 2 ? `<h3 style="margin-top:8px">Club speed</h3>${lineChart({ points: speed, color: "var(--s1)", name: "Club speed", fmt: (v) => `${Math.round(v)} mph` })}` : ""}
+  </div>`;
+}
 function roundsProgress() {
   if (!S.round.length) return emptySample("No rounds yet. Add or import rounds to see your scoring trends.");
   const asc = S.round.slice().sort((a, b) => new Date(a.date) - new Date(b.date));
@@ -1833,7 +2055,12 @@ function bindCharts(root) {
     const c = CHARTS[box.dataset.chart]; const svg = $("svg", box); if (!c || !svg) return;
     const move = (e) => {
       const r = svg.getBoundingClientRect(); const x = ((e.clientX - r.left) / r.width) * c.W;
-      if (c.kind === "line") {
+      if (c.kind === "hbar") {
+        const y = ((e.clientY - r.top) / r.height) * c.H;
+        let best = c.rows[0]; for (const p of c.rows) if (Math.abs(p.y - y) < Math.abs(best.y - y)) best = p;
+        const hl = $(".row-hl", svg); hl.setAttribute("y", best.y - (+hl.getAttribute("height")) / 2); hl.setAttribute("visibility", "visible");
+        tip.textContent = best.text;
+      } else if (c.kind === "line") {
         let best = c.pts[0]; for (const p of c.pts) if (Math.abs(p.x - x) < Math.abs(best.x - x)) best = p;
         const hl = $(".hl", svg); hl.setAttribute("cx", best.x); hl.setAttribute("cy", best.y); hl.setAttribute("visibility", "visible");
         tip.textContent = best.text;
@@ -1845,7 +2072,7 @@ function bindCharts(root) {
       tip.hidden = false;
       const tw = tip.offsetWidth; tip.style.left = Math.min(window.innerWidth - tw - 8, Math.max(8, e.clientX - tw / 2)) + "px"; tip.style.top = Math.max(8, e.clientY - 44) + "px";
     };
-    const leave = () => { tip.hidden = true; $$(".hl,.col", svg).forEach((n) => n.setAttribute("visibility", "hidden")); };
+    const leave = () => { tip.hidden = true; $$(".hl,.col,.row-hl", svg).forEach((n) => n.setAttribute("visibility", "hidden")); };
     svg.addEventListener("pointermove", move); svg.addEventListener("pointerdown", move); svg.addEventListener("pointerleave", leave);
   });
 }
@@ -1876,6 +2103,8 @@ const ACTIONS = {
   "load-sample": loadSample,
   "clear-sample": clearSample,
   "new-session": (a) => openLogger(a.dataset.cat),
+  "bay-session": () => openLogger("range", null, { bay: true }),
+  "edit-membership": openMembership,
   "open-session": (a) => openSession(a.dataset.id),
   "practice-filter": (a) => { ui.practiceFilter = a.dataset.k; render(); },
   "drill-library": openLibrary,
@@ -1897,6 +2126,7 @@ const CHANGES = {
   "add-shots": (el) => { addSwingFromFiles(el.files, "shots"); el.value = ""; },
   "club-filter": (el) => { ui.clubFilter = el.value; render(); },
   "fav-only": (el) => { ui.favOnly = el.checked; render(); },
+  "lm-club": (el) => { ui.lmClub = el.value; render(); },
   "drill-pick": (el) => { ui.drillPick[el.dataset.cat] = el.value; render(); },
 };
 const VIEWS = { practice: () => VIEWS_practice(), swing: () => VIEWS_swing(), rounds: () => VIEWS_rounds(), progress: () => VIEWS_progress() };
