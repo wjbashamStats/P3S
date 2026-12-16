@@ -18,12 +18,18 @@ All data stays on the device (SwiftData). Requires iOS 17 or later.
 
 ## Web version (test in Claude)
 
-`Web/golf-trainer.html` is a single-page web version of the same app, published as a Claude artifact. It has the same features: practice loggers, swings (video player, slow motion, frame step, line drawing, key positions, compare), lessons, TheGrint CSV import, handicap and progress charts. When opened in Claude it also:
+`Web/golf-trainer.html` is a simplified, personal version built around your **baseline**, and it's the design the iPhone app will follow next:
 
-- saves your data privately to your Claude account (outside Claude it falls back to the browser)
-- keeps uploaded videos and screenshots up to 20 MB each
-- adds **Analyze with Claude**, which sends your marked key-position frames and screenshots to Claude and saves the reply on the swing
-- can save the key-positions image as a file
+- **Baseline:** this tab is the home screen.
+  - **Stock yardages:** carry and total per club. The first set stays as your baseline, and later updates show the change.
+  - **Reference swings:** a baseline video per key club, down-the-line and face-on, with newer swings compared side by side. These are just video evidence, with no analysis.
+  - **Drill benchmarks:** for every drill you log, your first score is the baseline, shown with your latest and best.
+  - Handicap and scoring compared with where you started, and practice minutes per week.
+- **Practice:** log a session for any area with drills from the library.
+- **Drills:** a library organised by area: driving, irons, wedges, chipping, bunkers, putting, mobility and strength. Each drill has a purpose, setup, how-to, scoring and a harder version. Sources are credited where a drill comes from ATG, Charles Poliquin or Dr. Nik Neal.
+- **Rounds:** scores, handicap index and the TheGrint CSV import.
+
+In Claude it saves privately to your Claude account, and swing videos up to 20 MB are stored with it. Data saved by earlier versions is kept.
 
 ## Build and run (on a Mac)
 
