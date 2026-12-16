@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roster board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--blue:#0c2a63;--blue2:#163d85;--acc:#ff5a36;--bg:#f4f6fa;--card:#fff;--ink:#141a26;--mute:#5d6678;--line:#dde2ec;--ok:#1d8a5a;--soft:#e8eefb}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;min-height:40px;font-weight:600}
+button:hover{border-color:var(--blue2)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.ghost{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,tr:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+select,input,textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;min-height:40px;width:100%}
+textarea{min-height:90px;resize:vertical}
+label{font-size:13px;color:var(--mute);font-weight:600;display:block;margin-bottom:4px}
+a{color:var(--blue2)}
+
+header{background:var(--blue);color:#fff;padding:14px 20px 0}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:34px;margin-right:auto}
+.top .sub{font-size:13px;opacity:.75;width:100%;margin-top:-6px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.stat{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 14px;min-width:120px;border:0;color:#fff;text-align:left;font-weight:400}
+.stat b{display:block;font:700 28px/1 "Barlow Condensed",sans-serif}
+.stat span{font-size:13px;opacity:.8}
+.stat.hot b{color:#ffb39f}
+.progress{display:flex;height:8px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.12);margin-bottom:12px}
+.progress i{display:block;height:100%}
+nav{display:flex;gap:4px}
+nav button{background:transparent;border:0;border-radius:8px 8px 0 0;color:#fff;opacity:.75;padding:10px 18px}
+nav button.on{background:var(--bg);color:var(--ink);opacity:1}
+
+main{flex:1;display:flex;min-height:0}
+.filters{width:250px;flex:none;padding:16px;border-right:1px solid var(--line);overflow:auto;background:#fff}
+.filters>div{margin-bottom:12px}
+.list{flex:1;overflow:auto;padding:0 0 40px}
+table{width:100%;border-collapse:collapse;background:#fff}
+th{position:sticky;top:0;background:#fff;z-index:1;text-align:left;font-size:12px;color:var(--mute);font-weight:600;padding:10px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--soft)}
+tr.row.sel td{background:#fde6df}
+tr.row.unseen td:nth-child(2) b{color:var(--blue2)}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;background:var(--acc);margin-top:5px}
+.dot.seen{background:transparent;border:2px solid var(--line)}
+.small{font-size:13px;color:var(--mute)}
+.chip{display:inline-block;font-size:12px;background:var(--soft);border-radius:20px;padding:2px 9px;margin:1px 3px 1px 0;white-space:nowrap}
+.chip.team{background:#fde6df;color:#8a2a12}
+.chip.cur{background:#dff3e8;color:#0f5c3a}
+.stars{color:var(--acc);letter-spacing:1px;white-space:nowrap}
+.stars i{color:#cfd5e1;font-style:normal}
+.count{padding:10px 12px;font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+aside{width:440px;flex:none;border-left:1px solid var(--line);background:#fff;overflow:auto;display:none}
+aside.open{display:block}
+.dhead{background:var(--blue2);color:#fff;padding:16px 18px;position:sticky;top:0;z-index:2}
+.dhead h2{font-size:32px}
+.dhead .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.dbody{padding:16px 18px}
+.sec{margin-bottom:18px}
+.sec h3{font-size:20px;margin-bottom:8px;color:var(--blue)}
+dl{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 12px;margin:0}
+dt{color:var(--mute);font-size:13px}
+dd{margin:0;overflow-wrap:anywhere}
+.rate{display:flex;gap:4px}
+.rate button{flex:1;padding:6px 0;min-height:44px;font-size:18px}
+.rate button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.place{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center;margin-bottom:6px}
+.place span{font-size:14px}
+.answer{background:var(--bg);border-radius:8px;padding:10px 12px;white-space:pre-wrap}
+
+.rosters{flex:1;overflow:auto;padding:16px 20px 40px}
+.tbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tbar button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;align-items:start}
+.col{background:#fff;border-radius:12px;border:1px solid var(--line);overflow:hidden}
+.col h3{font-size:24px;padding:12px 14px 2px}
+.col .meta{padding:0 14px 10px;font-size:13px;color:var(--mute);border-bottom:1px solid var(--line)}
+.col.pool{background:#fff8f5;border-color:#f6c9bb}
+.pc{padding:9px 14px;border-bottom:1px solid var(--line)}
+.pc .n{font-weight:600;cursor:pointer}
+.pc .n:hover{text-decoration:underline}
+.pc select{margin-top:6px;min-height:36px;padding:5px 8px;font-size:14px}
+.posbar{display:flex;gap:4px;flex-wrap:wrap;padding:8px 14px 0}
+.empty{padding:16px 14px;color:var(--mute);font-size:14px}
+
+.blank{max-width:640px;margin:60px auto;padding:0 20px}
+.blank h2{font-size:36px;margin-bottom:10px}
+.blank ol{padding-left:20px}
+
+.modal{position:fixed;inset:0;background:rgba(10,20,40,.5);display:none;align-items:flex-start;justify-content:center;z-index:20;overflow:auto;padding:30px 16px}
+.modal.open{display:flex}
+.box{background:#fff;border-radius:14px;width:min(680px,100%);padding:20px 22px}
+.box h2{font-size:30px;margin-bottom:12px}
+.box .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.trow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
+
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;display:none;z-index:30;max-width:90vw}
+#loading{padding:60px;text-align:center;color:var(--mute)}
+
+@media(max-width:1100px){aside{position:fixed;inset:0;width:auto;z-index:10}}
+@media(max-width:800px){
+  body{display:block;overflow:auto}
+  main{flex-direction:column;overflow:auto}
+  .filters{width:auto;border-right:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+  .filters>div{margin:0}
+  .list{overflow:visible}
+  .hide-sm{display:none}
+}
+@media(prefers-reduced-motion:no-preference){tr.row td{transition:background .1s}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>Roster board</h1>
+    <button class="ghost" id="bRefresh" title="Pull new form responses">Refresh</button>
+    <button class="ghost" id="bSettings">Teams &amp; tournaments</button>
+    <button class="ghost" id="bAdd">Add current player</button>
+    <button class="pri" id="bExport">Export rosters to sheet</button>
+    <div class="sub" id="sub">Loading from your sheet…</div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="progress" id="prog" title="Unviewed · viewed · rated · placed"></div>
+  <nav>
+    <button id="tApps" class="on">Applications</button>
+    <button id="tRost">Rosters</button>
+  </nav>
+</header>
+
+<main id="vApps">
+  <div class="filters">
+    <div><label for="fQ">Search</label><input id="fQ" type="search" placeholder="Name, club, school, parent"></div>
+    <div><label for="fSt">Review status</label>
+      <select id="fSt">
+        <option value="">Everyone</option>
+        <option value="unseen">Not viewed yet</option>
+        <option value="unrated">Viewed, not rated</option>
+        <option value="rated">Rated</option>
+        <option value="unplaced">Not placed on a team</option>
+        <option value="placed">Placed on a team</option>
+      </select></div>
+    <div><label for="fT">Tournament</label><select id="fT"></select></div>
+    <div><label for="fG">Graduating class</label><select id="fG"></select></div>
+    <div><label for="fP">Position</label><select id="fP"></select></div>
+    <div><label for="fTm">Team</label><select id="fTm"></select></div>
+    <div><label for="fTier">Tier</label><select id="fTier"></select></div>
+    <div><label for="fSrc">Type</label>
+      <select id="fSrc"><option value="">Applicants &amp; current</option><option value="app">Applicants only</option><option value="cur">Current players only</option></select></div>
+    <div><label for="fSort">Sort by</label>
+      <select id="fSort">
+        <option value="new">Newest first</option>
+        <option value="old">Oldest first</option>
+        <option value="name">Name</option>
+        <option value="grad">Graduating class</option>
+        <option value="rating">Rating, high to low</option>
+        <option value="pos">Position</option>
+      </select></div>
+    <div><button id="bClear" style="width:100%">Clear filters</button></div>
+  </div>
+  <div class="list" id="list"><div id="loading">Loading players from your sheet…</div></div>
+  <aside id="detail"></aside>
+</main>
+
+<main id="vRost" style="display:none">
+  <div class="rosters" id="rost"></div>
+</main>
+
+<div class="modal" id="mSettings"><div class="box">
+  <h2>Teams &amp; tournaments</h2>
+  <p class="small">Give each team the graduating classes it takes (e.g. 2030, 2031). The board then suggests a team for each player. Tournaments players pick on the form are added automatically; add any others here.</p>
+  <h3 style="font-size:20px;margin:14px 0 8px">Teams</h3>
+  <div id="teamRows"></div>
+  <button id="bAddTeam">Add team</button>
+  <h3 style="font-size:20px;margin:18px 0 8px">Extra tournaments</h3>
+  <div id="tournRows"></div>
+  <button id="bAddTourn">Add tournament</button>
+  <div class="foot"><button id="bSetCancel">Cancel</button><button class="pri" id="bSetSave">Save</button></div>
+</div></div>
+
+<div class="modal" id="mAdd"><div class="box">
+  <h2>Add current player</h2>
+  <p class="small">Saved to the "Current Players" tab. You can also paste rows straight into that tab — they show up here after Refresh.</p>
+  <form id="addForm"><div class="grid2" id="addFields"></div>
+  <div class="foot"><button type="button" id="bAddCancel">Cancel</button><button class="pri" type="submit" id="bAddSave">Add player</button></div></form>
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const run = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
+
+const TIERS = ['A', 'B', 'C', 'Develop', 'Not a fit'];
+const STATUSES = ['New', 'Reviewing', 'Invite', 'Accepted', 'Waitlist', 'Declined'];
+const LABELS = {
+  name:'Player', dob:'Date of birth', grad:'Graduating class', pos:'Position', hand:'Hand', hw:'Height & weight',
+  club:'Home club', school:'School', nums:'Jersey choices', top:'Uniform top', bottom:'Uniform bottom',
+  pname:'Parent', email:'Parent email', phone:'Parent phone', ig:'Instagram', film:'Highlights', tourn:'Tournaments', ts:'Submitted', enhance:'Could enhance experience'
+};
+const ADD_FIELDS = ['name','dob','grad','pos','hand','hw','club','school','nums','top','bottom','pname','email','phone','ig','film','tourn'];
+
+const S = { players: [], rev: {}, teams: [], extraT: [], me: '', open: null, tab: 'apps' };
+let F = { q:'', st:'', t:'', g:'', p:'', tm:'', tier:'', src:'', sort:'new' };
+let rT = '';
+try { Object.assign(F, JSON.parse(localStorage.getItem('rb-filters') || '{}')); rT = localStorage.getItem('rb-tourn') || ''; } catch (e) {}
+
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3500); }
+
+/* ---------- derived values ---------- */
+const splitList = s => String(s || '').split(/\s*[,;\n]\s*/).map(x => x.trim()).filter(Boolean);
+const gradOf = p => (String(p.f.grad || '').match(/\d{4}/) || [''])[0];
+const posOf = p => String(p.f.pos || '').split(/\s*(?:,|\/|&|\band\b)\s*/i).map(x => x.trim()).filter(Boolean).map(x => x[0].toUpperCase() + x.slice(1));
+const rv = p => S.rev[p.key] || {};
+const placements = p => rv(p).placements || {};
+const placedTeams = p => [...new Set(Object.values(placements(p)).filter(Boolean))];
+const tourneys = () => [...new Set([...S.players.flatMap(p => splitList(p.f.tourn)), ...S.extraT])].sort();
+const suggest = p => S.teams.filter(t => t.classes.includes(gradOf(p))).map(t => t.name);
+const handShort = h => /left/i.test(h) && /right/i.test(h) ? 'Both' : /left/i.test(h) ? 'Left' : /right/i.test(h) ? 'Right' : (h || '');
+function age(dob) {
+  const d = new Date(dob); if (isNaN(d)) return '';
+  const n = new Date(); let a = n.getFullYear() - d.getFullYear();
+  if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--;
+  return a > 0 && a < 30 ? a : '';
+}
+const tsVal = p => { const d = new Date(p.f.ts); return isNaN(d) ? p.row : d.getTime(); };
+const stars = n => n ? '★'.repeat(n) + '<i>' + '★'.repeat(5 - n) + '</i>' : '<span class="small">—</span>';
+const link = u => /^https?:\/\//i.test(u) ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>` : esc(u);
+
+/* ---------- filters ---------- */
+function opts(el, first, list, cur) {
+  el.innerHTML = `<option value="">${esc(first)}</option>` + list.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  el.value = list.includes(cur) ? cur : '';
+}
+function fillFilters() {
+  opts($('fT'), 'All tournaments', tourneys(), F.t);
+  opts($('fG'), 'All classes', [...new Set(S.players.map(gradOf).filter(Boolean))].sort(), F.g);
+  opts($('fP'), 'All positions', [...new Set(S.players.flatMap(posOf))].sort(), F.p);
+  opts($('fTm'), 'Any team', S.teams.map(t => t.name), F.tm);
+  opts($('fTier'), 'Any tier', TIERS, F.tier);
+  $('fQ').value = F.q; $('fSt').value = F.st; $('fSrc').value = F.src; $('fSort').value = F.sort;
+}
+function readFilters() {
+  F = { q: $('fQ').value, st: $('fSt').value, t: $('fT').value, g: $('fG').value, p: $('fP').value, tm: $('fTm').value, tier: $('fTier').value, src: $('fSrc').value, sort: $('fSort').value };
+  try { localStorage.setItem('rb-filters', JSON.stringify(F)); } catch (e) {}
+  renderList();
+}
+function visible() {
+  const q = F.q.trim().toLowerCase();
+  let out = S.players.filter(p => {
+    const r = rv(p);
+    if (F.src && p.type !== F.src) return false;
+    if (q && ![p.f.name, p.f.club, p.f.school, p.f.pname, p.f.email, p.f.ig].join(' ').toLowerCase().includes(q)) return false;
+    if (F.t && !splitList(p.f.tourn).includes(F.t) && !placements(p)[F.t]) return false;
+    if (F.g && gradOf(p) !== F.g) return false;
+    if (F.p && !posOf(p).includes(F.p)) return false;
+    if (F.tm && !placedTeams(p).includes(F.tm)) return false;
+    if (F.tier && r.tier !== F.tier) return false;
+    if (F.st === 'unseen' && r.viewed) return false;
+    if (F.st === 'unrated' && (!r.viewed || r.rating)) return false;
+    if (F.st === 'rated' && !r.rating) return false;
+    if (F.st === 'unplaced' && placedTeams(p).length) return false;
+    if (F.st === 'placed' && !placedTeams(p).length) return false;
+    return true;
+  });
+  const by = {
+    new: (a, b) => tsVal(b) - tsVal(a), old: (a, b) => tsVal(a) - tsVal(b),
+    name: (a, b) => a.f.name.localeCompare(b.f.name),
+    grad: (a, b) => gradOf(a).localeCompare(gradOf(b)) || a.f.name.localeCompare(b.f.name),
+    rating: (a, b) => (rv(b).rating || 0) - (rv(a).rating || 0) || a.f.name.localeCompare(b.f.name),
+    pos: (a, b) => (posOf(a)[0] || 'zz').localeCompare(posOf(b)[0] || 'zz') || a.f.name.localeCompare(b.f.name)
+  }[F.sort];
+  return out.sort(by);
+}
+
+/* ---------- header ---------- */
+function renderStats() {
+  const ps = S.players, n = ps.length || 1;
+  const apps = ps.filter(p => p.type === 'app');
+  const unseen = ps.filter(p => !rv(p).viewed).length;
+  const rated = ps.filter(p => rv(p).rating).length;
+  const placed = ps.filter(p => placedTeams(p).length).length;
+  const cur = ps.length - apps.length;
+  const st = [
+    ['', apps.length, 'Applications'],
+    ['unseen', unseen, 'Not viewed yet', unseen > 0],
+    ['unrated', ps.filter(p => rv(p).viewed && !rv(p).rating).length, 'Viewed, not rated'],
+    ['rated', rated, 'Rated'],
+    ['placed', placed, 'Placed on a team'],
+    ['cur', cur, 'Current players']
+  ];
+  $('stats').innerHTML = st.map(([k, v, l, hot]) => `<button class="stat${hot ? ' hot' : ''}" data-st="${k}"><b>${v}</b><span>${l}</span></button>`).join('');
+  const seenNotRated = ps.filter(p => rv(p).viewed && !rv(p).rating).length;
+  const ratedNotPlaced = ps.filter(p => rv(p).rating && !placedTeams(p).length).length;
+  $('prog').innerHTML = [[placed, '#7fe0b0'], [ratedNotPlaced, '#ffb39f'], [seenNotRated, '#9db6ea']]
+    .map(([v, c]) => `<i style="width:${v / n * 100}%;background:${c}"></i>`).join('');
+}
+
+/* ---------- list ---------- */
+function renderList() {
+  const ps = visible();
+  if (!S.players.length) {
+    $('list').innerHTML = `<div class="blank"><h2>No players yet</h2>
+      <p>The board reads applications straight from your form responses tab${S.respTab ? ` (<b>${esc(S.respTab)}</b>)` : ''}.</p>
+      <ol><li>Check the tab name in the <b>Settings</b> tab of the sheet matches your form responses tab.</li>
+      <li>Add current players with <b>Add current player</b>, or paste them into the <b>Current Players</b> tab.</li>
+      <li>Press <b>Refresh</b>.</li></ol></div>`;
+    return;
+  }
+  const rows = ps.map(p => {
+    const r = rv(p), tl = splitList(p.f.tourn);
+    return `<tr class="row${r.viewed ? '' : ' unseen'}${S.open === p.key ? ' sel' : ''}" data-k="${esc(p.key)}" tabindex="0">
+      <td><span class="dot${r.viewed ? ' seen' : ''}" title="${r.viewed ? 'Viewed' : 'Not viewed yet'}"></span></td>
+      <td><b>${esc(p.f.name)}</b>${p.type === 'cur' ? ' <span class="chip cur">Current</span>' : ''}<div class="small">${esc(p.f.club)}</div></td>
+      <td>${esc(gradOf(p))}</td>
+      <td>${esc(posOf(p).join(', '))}</td>
+      <td class="hide-sm">${esc(handShort(p.f.hand))}</td>
+      <td class="hide-sm">${tl.map(t => `<span class="chip">${esc(t)}</span>`).join('')}</td>
+      <td><span class="stars">${stars(r.rating)}</span>${r.tier ? `<div class="small">Tier ${esc(r.tier)}</div>` : ''}</td>
+      <td>${placedTeams(p).map(t => `<span class="chip team">${esc(t)}</span>`).join('') || `<span class="small">${esc(r.status || 'New')}</span>`}</td>
+      <td class="hide-sm small">${esc(String(p.f.ts || '').split(' ')[0])}</td></tr>`;
+  }).join('');
+  $('list').innerHTML = `<div class="count"><span>Showing ${ps.length} of ${S.players.length}</span><span>Click a player to review · opening marks them viewed</span></div>
+    <table><thead><tr><th></th><th>Player</th><th>Class</th><th>Position</th><th class="hide-sm">Hand</th><th class="hide-sm">Tournaments</th><th>Rating</th><th>Team / status</th><th class="hide-sm">Submitted</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="9" class="empty">No players match these filters.</td></tr>'}</tbody></table>`;
+}
+
+/* ---------- detail ---------- */
+function openPlayer(key) {
+  const p = S.players.find(x => x.key === key); if (!p) return;
+  S.open = key;
+  if (!rv(p).viewed) save(p, { viewed: true }, true);
+  renderDetail(); renderList();
+}
+function closePlayer() { S.open = null; $('detail').classList.remove('open'); renderList(); }
+
+function renderDetail() {
+  const el = $('detail'), p = S.players.find(x => x.key === S.open);
+  if (!p) { el.classList.remove('open'); return; }
+  el.classList.add('open');
+  const r = rv(p), f = p.f, a = age(f.dob), pl = placements(p);
+  const ts = [...new Set([...splitList(f.tourn), ...Object.keys(pl)])];
+  const others = tourneys().filter(t => !ts.includes(t));
+  const sug = suggest(p);
+  const teamSel = (t, cur) => `<select data-place="${esc(t)}"><option value="">Not placed</option>${S.teams.map(x => `<option${x.name === cur ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
+  const row = (k, v) => v ? `<dt>${esc(LABELS[k] || k)}</dt><dd>${v}</dd>` : '';
+  const list = visible(), i = list.findIndex(x => x.key === p.key);
+
+  el.innerHTML = `<div class="dhead">
+      <div class="small" style="color:#cfdaf5">${p.type === 'cur' ? 'Current player' : 'Application'} · ${i + 1} of ${list.length}</div>
+      <h2>${esc(f.name)}</h2>
+      <div style="opacity:.9">${esc([gradOf(p) && 'Class of ' + gradOf(p), posOf(p).join(', '), handShort(f.hand) && handShort(f.hand) + ' handed', a && 'Age ' + a].filter(Boolean).join(' · '))}</div>
+      <div class="acts"><button class="ghost" id="dPrev"${i <= 0 ? ' disabled' : ''}>Previous</button><button class="ghost" id="dNext"${i < 0 || i >= list.length - 1 ? ' disabled' : ''}>Next</button><button class="ghost" id="dClose" style="margin-left:auto">Close</button></div>
+    </div>
+    <div class="dbody">
+      <div class="sec"><h3>Rating</h3>
+        <div class="rate">${[1,2,3,4,5].map(n => `<button data-rate="${n}" class="${r.rating >= n ? 'on' : ''}" aria-label="${n} of 5">★</button>`).join('')}<button data-rate="0" style="flex:1.4;font-size:14px">Clear</button></div>
+        <div class="grid2" style="margin-top:10px">
+          <div><label for="dTier">Tier</label><select id="dTier"><option value="">—</option>${TIERS.map(t => `<option${t === r.tier ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+          <div><label for="dStatus">Status</label><select id="dStatus">${STATUSES.map(t => `<option${t === (r.status || 'New') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+        </div>
+      </div>
+      <div class="sec"><h3>Team placement</h3>
+        ${S.teams.length ? '' : '<p class="small">Add teams under <b>Teams &amp; tournaments</b> to place players.</p>'}
+        ${sug.length ? `<p class="small">Suggested by class: <b>${esc(sug.join(', '))}</b></p>` : ''}
+        ${ts.map(t => `<div class="place"><span>${esc(t)}${splitList(f.tourn).includes(t) ? '' : ' <span class="small">(didn’t apply)</span>'}</span>${teamSel(t, pl[t])}</div>`).join('') || '<p class="small">No tournaments selected on the application.</p>'}
+        ${S.teams.length && sug.length === 1 && ts.some(t => !pl[t]) ? `<button id="dPlaceAll" style="margin-top:4px">Place on ${esc(sug[0])} for all applied tournaments</button>` : ''}
+        ${others.length && S.teams.length ? `<div class="place" style="margin-top:8px"><select id="dOtherT"><option value="">Add another tournament…</option>${others.map(t => `<option>${esc(t)}</option>`).join('')}</select><span></span></div>` : ''}
+      </div>
+      <div class="sec"><h3>Notes</h3><textarea id="dNotes" placeholder="Film notes, coach feedback, follow-ups">${esc(r.notes || '')}</textarea>
+        <div class="small" style="margin-top:4px">${r.updated ? 'Last change ' + esc(r.updated) + (r.updatedBy ? ' by ' + esc(r.updatedBy) : '') : ''}</div></div>
+      <div class="sec"><h3>Player</h3><dl>
+        ${row('film', f.film ? link(f.film) : '<span style="color:#b3261e">No film sent</span>')}
+        ${row('dob', esc(f.dob) + (a ? ` <span class="small">(age ${a})</span>` : ''))}
+        ${row('hw', esc(f.hw))}${row('club', esc(f.club))}${row('school', esc(f.school))}
+        ${row('nums', esc(f.nums))}${row('top', esc(f.top))}${row('bottom', esc(f.bottom))}
+        ${row('ig', esc(f.ig))}${row('ts', esc(f.ts))}
+        ${p.extra.map(([h, v]) => `<dt>${esc(h)}</dt><dd>${link(v)}</dd>`).join('')}
+      </dl></div>
+      <div class="sec"><h3>Parent</h3><dl>${row('pname', esc(f.pname))}${row('email', esc(f.email))}${row('phone', esc(f.phone))}</dl></div>
+      ${f.enhance ? `<div class="sec"><h3>What could enhance their club experience</h3><div class="answer">${esc(f.enhance)}</div></div>` : ''}
+      <div class="sec small">${r.viewed ? `Viewed${r.viewedBy && r.viewedBy.length ? ' by ' + esc(r.viewedBy.join(', ')) : ''}${r.viewedAt ? ' · ' + esc(r.viewedAt) : ''} · <a href="#" id="dUnseen">Mark as not viewed</a>` : 'Not viewed yet'}</div>
+    </div>`;
+}
+
+/* ---------- saving ---------- */
+async function save(p, patch, quiet) {
+  const before = JSON.parse(JSON.stringify(S.rev[p.key] || {}));
+  const cur = S.rev[p.key] = Object.assign({ placements: {}, viewedBy: [] }, S.rev[p.key]);
+  for (const k in patch) {
+    if (k === 'placements') { cur.placements = Object.assign({}, cur.placements); for (const t in patch.placements) { if (patch.placements[t]) cur.placements[t] = patch.placements[t]; else delete cur.placements[t]; } }
+    else if (k === 'viewed') { cur.viewed = patch.viewed; if (!patch.viewed) cur.viewedBy = []; else if (S.me && !cur.viewedBy.includes(S.me)) cur.viewedBy = [...cur.viewedBy, S.me]; }
+    else cur[k] = patch[k];
+  }
+  renderStats(); renderList(); if (S.tab === 'rost') renderRosters();
+  if (S.open === p.key && !('notes' in patch)) renderDetail();
+  try {
+    S.rev[p.key] = await run('saveReview', p.key, patch, p.f.name, p.type);
+    if (!quiet) toast('Saved');
+    renderStats(); if (S.tab === 'rost') renderRosters();
+    if (S.open === p.key && !quiet && !('notes' in patch)) renderDetail();
+  } catch (e) {
+    S.rev[p.key] = before; renderStats(); renderList(); renderDetail();
+    toast('Could not save: ' + (e && e.message || e));
+  }
+}
+
+/* ---------- rosters ---------- */
+function renderRosters() {
+  const ts = tourneys();
+  if (!ts.includes(rT)) rT = ts[0] || '';
+  const el = $('rost');
+  if (!ts.length || !S.teams.length) {
+    el.innerHTML = `<div class="blank"><h2>Set up teams first</h2><p>${!S.teams.length ? 'Add your teams (and the graduating classes each one takes) under <b>Teams &amp; tournaments</b>. ' : ''}${!ts.length ? 'No tournaments found yet — they come from the form, or add them under Teams &amp; tournaments.' : ''}</p><button class="pri" id="rSetup">Open teams &amp; tournaments</button></div>`;
+    return;
+  }
+  const incCur = $('rCur') ? $('rCur').checked : true;
+  const onT = S.players.filter(p => placements(p)[rT]);
+  const pool = S.players.filter(p => !placements(p)[rT] && (splitList(p.f.tourn).includes(rT) || (incCur && p.type === 'cur')))
+    .sort((a, b) => (rv(b).rating || 0) - (rv(a).rating || 0) || a.f.name.localeCompare(b.f.name));
+  const card = (p, team) => {
+    const r = rv(p), sug = suggest(p);
+    return `<div class="pc"><div class="n" data-k="${esc(p.key)}">${esc(p.f.name)}${p.type === 'cur' ? ' <span class="chip cur">Current</span>' : ''}</div>
+      <div class="small">${esc([gradOf(p), posOf(p).join('/'), handShort(p.f.hand)].filter(Boolean).join(' · '))} <span class="stars">${r.rating ? stars(r.rating) : ''}</span>${r.tier ? ' · Tier ' + esc(r.tier) : ''}</div>
+      <select data-move="${esc(p.key)}" aria-label="Team for ${esc(p.f.name)}"><option value="">${team ? 'Remove from team' : 'Place on…'}</option>${S.teams.map(t => `<option value="${esc(t.name)}"${t.name === team ? ' selected' : ''}>${esc(t.name)}${!team && sug.includes(t.name) ? ' (suggested)' : ''}</option>`).join('')}</select></div>`;
+  };
+  const posCount = list => { const c = {}; list.forEach(p => (posOf(p)[0] ? [posOf(p)[0]] : ['?']).forEach(x => c[x] = (c[x] || 0) + 1)); return Object.entries(c).map(([k, v]) => `<span class="chip">${esc(k)} ${v}</span>`).join(''); };
+  el.innerHTML = `<div class="tbar">${ts.map(t => `<button data-t="${esc(t)}" class="${t === rT ? 'on' : ''}">${esc(t)}</button>`).join('')}
+      <label style="display:flex;gap:6px;align-items:center;margin:0 0 0 auto;font-size:14px"><input type="checkbox" id="rCur" style="width:auto;min-height:0"${incCur ? ' checked' : ''}> Show current players in pool</label></div>
+    <div class="cols">
+      <div class="col pool"><h3>Not placed</h3><div class="meta">${pool.length} to place for ${esc(rT)} · best rated first</div>${pool.map(p => card(p, '')).join('') || '<div class="empty">Everyone who applied is placed.</div>'}</div>
+      ${S.teams.map(t => { const m = onT.filter(p => placements(p)[rT] === t.name).sort((a, b) => (posOf(a)[0] || '').localeCompare(posOf(b)[0] || '') || a.f.name.localeCompare(b.f.name));
+        return `<div class="col"><h3>${esc(t.name)}</h3><div class="meta">${m.length} players${t.classes.length ? ' · classes ' + esc(t.classes.join(', ')) : ''}<div class="posbar" style="padding:6px 0 0">${posCount(m)}</div></div>${m.map(p => card(p, t.name)).join('') || '<div class="empty">No one placed yet.</div>'}
+        ${m.length ? `<div class="pc"><button data-copy="${esc(t.name)}" style="width:100%">Copy roster</button></div>` : ''}</div>`; }).join('')}
+    </div>`;
+}
+async function copyRoster(team) {
+  const m = S.players.filter(p => placements(p)[rT] === team);
+  const tsv = [['Player','Class','Position','Hand','Jersey choices','Top','Bottom','Parent','Email','Phone'].join('\t'),
+    ...m.map(p => [p.f.name, gradOf(p), p.f.pos, handShort(p.f.hand), p.f.nums, p.f.top, p.f.bottom, p.f.pname, p.f.email, p.f.phone].map(v => String(v || '').replace(/\s+/g, ' ')).join('\t'))].join('\n');
+  try { await navigator.clipboard.writeText(tsv); toast('Copied ' + m.length + ' players — paste into any sheet'); }
+  catch (e) { toast('Copy was blocked by the browser — use Export rosters to sheet instead'); }
+}
+
+/* ---------- settings ---------- */
+let draft = null;
+function openSettings() {
+  draft = { teams: S.teams.map(t => ({ name: t.name, classes: t.classes.join(', ') })), tourn: [...S.extraT] };
+  if (!draft.teams.length) draft.teams.push({ name: '', classes: '' });
+  renderSettings(); $('mSettings').classList.add('open');
+}
+function renderSettings() {
+  $('teamRows').innerHTML = draft.teams.map((t, i) => `<div class="trow"><input data-ti="${i}" data-f="name" value="${esc(t.name)}" placeholder="Team name" aria-label="Team name"><input data-ti="${i}" data-f="classes" value="${esc(t.classes)}" placeholder="Classes, e.g. 2030, 2031" aria-label="Graduating classes"><button data-rmteam="${i}" aria-label="Remove team">Remove</button></div>`).join('');
+  $('tournRows').innerHTML = draft.tourn.map((t, i) => `<div class="trow" style="grid-template-columns:minmax(0,1fr) auto"><input data-tn="${i}" value="${esc(t)}" placeholder="Tournament name" aria-label="Tournament name"><button data-rmt="${i}">Remove</button></div>`).join('') || '<p class="small">None — tournaments from the form are already included.</p>';
+}
+async function saveSettings() {
+  const teams = draft.teams.filter(t => t.name.trim()).map(t => ({ name: t.name.trim(), classes: t.classes.split(/[,;\s]+/).filter(Boolean) }));
+  const tourn = draft.tourn.map(t => t.trim()).filter(Boolean);
+  $('bSetSave').disabled = true;
+  try { const r = await run('saveSettings', teams, tourn); S.teams = r.teams; S.extraT = r.tournaments; $('mSettings').classList.remove('open'); toast('Teams saved'); fillFilters(); renderAll(); }
+  catch (e) { toast('Could not save: ' + (e && e.message || e)); }
+  $('bSetSave').disabled = false;
+}
+
+/* ---------- add current player ---------- */
+function openAdd() {
+  $('addFields').innerHTML = ADD_FIELDS.map(k => `<div${k === 'tourn' || k === 'film' ? ' style="grid-column:1/-1"' : ''}><label for="a_${k}">${esc(LABELS[k])}${k === 'name' ? ' (required)' : ''}</label><input id="a_${k}" ${k === 'name' ? 'required' : ''}${k === 'tourn' ? ' placeholder="Comma separated"' : ''}></div>`).join('');
+  $('mAdd').classList.add('open'); $('a_name').focus();
+}
+async function addPlayer(e) {
+  e.preventDefault();
+  const f = {}; ADD_FIELDS.forEach(k => f[k] = $('a_' + k).value.trim());
+  if (!f.name) return;
+  $('bAddSave').disabled = true;
+  try { await run('addCurrentPlayer', f); $('mAdd').classList.remove('open'); toast(f.name + ' added'); await load(); }
+  catch (err) { toast('Could not add: ' + (err && err.message || err)); }
+  $('bAddSave').disabled = false;
+}
+
+/* ---------- load & wire ---------- */
+function renderAll() { renderStats(); renderList(); renderDetail(); if (S.tab === 'rost') renderRosters(); }
+async function load() {
+  $('sub').textContent = 'Loading from your sheet…';
+  try {
+    const d = await run('getData');
+    Object.assign(S, { players: d.players, rev: d.reviews, teams: d.teams, extraT: d.tournaments, me: d.me, respTab: d.responsesTab });
+    $('sub').textContent = `Reading “${d.responsesTab || 'no responses tab found'}” · ${d.players.length} players${d.me ? ' · signed in as ' + d.me : ''}`;
+    fillFilters(); renderAll();
+  } catch (e) {
+    $('sub').textContent = 'Could not load: ' + (e && e.message || e);
+    $('list').innerHTML = `<div class="blank"><h2>Couldn’t read the sheet</h2><p>${esc(e && e.message || e)}</p><p>Make sure you have edit access to the spreadsheet, then press Refresh.</p></div>`;
+  }
+}
+function setTab(t) {
+  S.tab = t; $('tApps').classList.toggle('on', t === 'apps'); $('tRost').classList.toggle('on', t === 'rost');
+  $('vApps').style.display = t === 'apps' ? '' : 'none'; $('vRost').style.display = t === 'rost' ? '' : 'none';
+  if (t === 'rost') renderRosters();
+}
+
+['fQ','fSt','fT','fG','fP','fTm','fTier','fSrc','fSort'].forEach(id => $(id).addEventListener(id === 'fQ' ? 'input' : 'change', readFilters));
+$('bClear').onclick = () => { F = { q:'', st:'', t:'', g:'', p:'', tm:'', tier:'', src:'', sort:'new' }; fillFilters(); readFilters(); };
+$('stats').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; const k = b.dataset.st; setTab('apps'); if (k === 'cur') { F.src = 'cur'; F.st = ''; } else { F.st = k; F.src = ''; } fillFilters(); readFilters(); };
+$('tApps').onclick = () => setTab('apps'); $('tRost').onclick = () => setTab('rost');
+$('bRefresh').onclick = load;
+$('bSettings').onclick = openSettings; $('bAdd').onclick = openAdd;
+$('bExport').onclick = async () => { try { const n = await run('exportRosters'); toast(`Wrote ${n} roster spots to the “Rosters” tab`); } catch (e) { toast('Export failed: ' + (e && e.message || e)); } };
+
+$('list').addEventListener('click', e => { const tr = e.target.closest('tr[data-k]'); if (tr) openPlayer(tr.dataset.k); });
+$('list').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-k]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPlayer(tr.dataset.k); } });
+
+const cur = () => S.players.find(x => x.key === S.open);
+$('detail').addEventListener('click', e => {
+  const p = cur(); if (!p) return;
+  const t = e.target;
+  if (t.id === 'dClose') return closePlayer();
+  if (t.id === 'dPrev' || t.id === 'dNext') { const l = visible(), i = l.findIndex(x => x.key === p.key), n = l[i + (t.id === 'dNext' ? 1 : -1)]; if (n) openPlayer(n.key); return; }
+  if (t.dataset.rate !== undefined) return save(p, { rating: Number(t.dataset.rate) });
+  if (t.id === 'dUnseen') { e.preventDefault(); return save(p, { viewed: false }); }
+  if (t.id === 'dPlaceAll') { const s = suggest(p)[0], pl = {}; splitList(p.f.tourn).forEach(x => { if (!placements(p)[x]) pl[x] = s; }); return save(p, { placements: pl }); }
+});
+$('detail').addEventListener('change', e => {
+  const p = cur(); if (!p) return;
+  const t = e.target;
+  if (t.id === 'dTier') save(p, { tier: t.value });
+  else if (t.id === 'dStatus') save(p, { status: t.value });
+  else if (t.id === 'dNotes') save(p, { notes: t.value });
+  else if (t.dataset.place !== undefined) save(p, { placements: { [t.dataset.place]: t.value } });
+  else if (t.id === 'dOtherT' && t.value) { const pl = placements(p); S.rev[p.key] = Object.assign({}, rv(p), { placements: Object.assign({}, pl, { [t.value]: '' }) }); renderDetail(); }
+});
+
+$('rost').addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.t) { rT = t.dataset.t; try { localStorage.setItem('rb-tourn', rT); } catch (x) {} renderRosters(); }
+  else if (t.dataset.copy) copyRoster(t.dataset.copy);
+  else if (t.id === 'rSetup') openSettings();
+  else if (t.dataset.k) { setTab('apps'); openPlayer(t.dataset.k); }
+});
+$('rost').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'rCur') return renderRosters();
+  if (t.dataset.move) { const p = S.players.find(x => x.key === t.dataset.move); if (p) save(p, { placements: { [rT]: t.value } }); }
+});
+
+$('teamRows').addEventListener('input', e => { const i = e.target.dataset.ti; if (i !== undefined) draft.teams[i][e.target.dataset.f] = e.target.value; });
+$('teamRows').addEventListener('click', e => { const i = e.target.dataset.rmteam; if (i !== undefined) { draft.teams.splice(i, 1); renderSettings(); } });
+$('tournRows').addEventListener('input', e => { const i = e.target.dataset.tn; if (i !== undefined) draft.tourn[i] = e.target.value; });
+$('tournRows').addEventListener('click', e => { const i = e.target.dataset.rmt; if (i !== undefined) { draft.tourn.splice(i, 1); renderSettings(); } });
+$('bAddTeam').onclick = () => { draft.teams.push({ name: '', classes: '' }); renderSettings(); };
+$('bAddTourn').onclick = () => { draft.tourn.push(''); renderSettings(); };
+$('bSetCancel').onclick = () => $('mSettings').classList.remove('open');
+$('bSetSave').onclick = saveSettings;
+$('bAddCancel').onclick = () => $('mAdd').classList.remove('open');
+$('addForm').onsubmit = addPlayer;
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if ($('mSettings').classList.contains('open')) $('mSettings').classList.remove('open');
+  else if ($('mAdd').classList.contains('open')) $('mAdd').classList.remove('open');
+  else if (S.open) closePlayer();
+});
+
+load();
+}
+</script>
+</body>
+</html>
