@@ -1,4 +1,4 @@
-# Roster Board (Google Sheets add-on)
+# Capybara Lacrosse Roster Board (Google Sheets)
 
 A roster tool that runs inside the Google Sheet that collects your form responses. No outside hosting: the code is a Google Apps Script attached to the sheet, and every rating, note and team placement is saved in tabs of that same sheet.
 
@@ -42,7 +42,7 @@ The setup step adds these tabs. It never edits your form responses tab.
 | Import Review | Written by the roster import: merges, possible duplicates and skipped entries to check |
 | Review | Viewed by, rating, tier, status, placements and notes for each player |
 | Teams | Team names and the graduating classes each one takes |
-| Tournaments | Tournaments that aren't on the form |
+| Tournaments | The season's tournaments with dates, place and classes (filled in for 2027 at setup). If the form's wording differs, this list wins. |
 | Settings | Which tab holds the form responses (found automatically) |
 | Rosters | Created when you click "Export rosters to sheet" |
 
