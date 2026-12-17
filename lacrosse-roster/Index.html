@@ -86,7 +86,9 @@ dd{margin:0;overflow-wrap:anywhere}
 .answer{background:var(--bg);border-radius:8px;padding:10px 12px;white-space:pre-wrap}
 
 .rosters{flex:1;overflow:auto;padding:16px 20px 40px}
-.tbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.tline{display:flex;gap:12px;align-items:center;margin-bottom:14px}
+.tbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex:1}
+.rcur{display:flex;gap:6px;align-items:center;margin:0;font-size:14px;flex:none}
 .tbar button.on{background:var(--blue);border-color:var(--blue);color:#fff}
 .tbar button{text-align:left;line-height:1.2}
 .tdate{display:block;font-size:12px;font-weight:500;opacity:.75}
@@ -120,13 +122,65 @@ dd{margin:0;overflow-wrap:anywhere}
 #loading{padding:60px;text-align:center;color:var(--mute)}
 
 @media(max-width:1100px){aside{position:fixed;inset:0;width:auto;z-index:10}}
+.only-sm{display:none}
+.adm{display:contents}
 @media(max-width:800px){
   body{display:block;overflow:auto}
   main{flex-direction:column;overflow:auto}
-  .filters{width:auto;border-right:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-  .filters>div{margin:0}
-  .list{overflow:visible}
   .hide-sm{display:none}
+  .only-sm{display:block}
+  button.only-sm{display:inline-block}
+  /* iPhone zooms in on inputs smaller than 16px */
+  select,input,textarea{font-size:16px}
+
+  header{padding:10px 14px 0}
+  .top{gap:8px}
+  .top h1{font-size:24px}
+  .top button{min-height:38px;padding:6px 10px;font-size:14px}
+  .top .sub{display:none}
+  .adm{display:none;width:100%;gap:8px;flex-wrap:wrap}
+  .adm.show{display:flex}
+  .stats{flex-wrap:nowrap;overflow-x:auto;margin:10px -14px;padding:0 14px;scrollbar-width:none}
+  .stat{min-width:0;flex:none;padding:6px 12px}
+  .stat b{font-size:22px}
+  .stat span{font-size:12px;white-space:nowrap}
+  .progress{margin-bottom:8px}
+
+  .filters{width:auto;border-right:0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:10px 14px}
+  .filters>div{margin:0}
+  .filters .fsearch{grid-column:1/-1}
+  .filters .fsearch label{display:none}
+  .filters:not(.show)>div:not(.fsearch):not(.ftoggle){display:none}
+  .filters .ftoggle{grid-column:1/-1}
+  .list{overflow:visible}
+
+  /* players as cards */
+  table thead{display:none}
+  table,tbody{display:block}
+  tr.row{display:grid;grid-template-columns:18px minmax(0,1fr) auto;column-gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:#fff}
+  tr.row td{display:block;padding:0;border:0;background:none!important}
+  tr.row td.hide-sm{display:none}
+  tr.row:hover,tr.row:active{background:var(--soft)}
+  tr.row.sel{background:#fde6df}
+  tr.row .c-dot{grid-row:1/3}
+  tr.row .c-name{grid-column:2;grid-row:1/3}
+  tr.row .c-rate{grid-column:3;grid-row:1;text-align:right}
+  tr.row .c-team{grid-column:3;grid-row:2;text-align:right}
+  td.empty{display:block}
+
+  .dhead{padding:12px 14px}
+  .dhead h2{font-size:28px}
+  .dbody{padding:14px}
+  .place{grid-template-columns:minmax(0,1fr)}
+
+  .rosters{padding:12px 14px 40px}
+  .tline{flex-direction:column;align-items:stretch;gap:8px}
+  .tbar{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px 4px}
+  .tbar button{flex:none}
+  .modal{padding:12px 8px}
+  .box{padding:16px}
+  .trow{grid-template-columns:minmax(0,1fr) auto}
+  .trow>:nth-child(2){grid-column:1}
 }
 @media(prefers-reduced-motion:no-preference){tr.row td{transition:background .1s}}
 </style>
@@ -136,10 +190,13 @@ dd{margin:0;overflow-wrap:anywhere}
   <div class="top">
     <h1>Roster board</h1>
     <button class="ghost" id="bRefresh" title="Pull new form responses">Refresh</button>
-    <button class="ghost" id="bSettings">Teams &amp; tournaments</button>
-    <button class="ghost" id="bAdd">Add current player</button>
-    <button class="pri" id="bExport">Export rosters to sheet</button>
     <button class="ghost" id="bHelp" title="How to use the board">? Help</button>
+    <button class="ghost only-sm" id="bMore" aria-expanded="false">More ▾</button>
+    <div class="adm" id="adm">
+      <button class="ghost" id="bSettings">Teams &amp; tournaments</button>
+      <button class="ghost" id="bAdd">Add current player</button>
+      <button class="pri" id="bExport">Export rosters to sheet</button>
+    </div>
     <div class="sub" id="sub">Loading from your sheet…</div>
   </div>
   <div class="stats" id="stats"></div>
@@ -151,8 +208,8 @@ dd{margin:0;overflow-wrap:anywhere}
 </header>
 
 <main id="vApps">
-  <div class="filters">
-    <div><label for="fQ">Search</label><input id="fQ" type="search" placeholder="Name, club, parent, phone, @handle"></div>
+  <div class="filters" id="filters">
+    <div class="fsearch"><label for="fQ">Search</label><input id="fQ" type="search" placeholder="Name, club, parent, phone, @handle"></div>
     <div><label for="fSt">Review status</label>
       <select id="fSt">
         <option value="">Everyone</option>
@@ -183,6 +240,7 @@ dd{margin:0;overflow-wrap:anywhere}
         <option value="exp">Tournaments played</option>
       </select></div>
     <div><button id="bClear" style="width:100%">Clear filters</button></div>
+    <div class="ftoggle only-sm"><button id="bFilt" aria-expanded="false" style="width:100%">Filters &amp; sort ▾</button></div>
   </div>
   <div class="list" id="list"><div id="loading">Loading players from your sheet…</div></div>
   <aside id="detail"></aside>
@@ -359,11 +417,19 @@ function fillFilters() {
   opts($('fTier'), 'Any tier', TIERS, F.tier);
   opts($('fPv'), 'Any / none', [...new Set(S.players.flatMap(prevOf))].sort(), F.pv);
   $('fQ').value = F.q; $('fSt').value = F.st; $('fSrc').value = F.src; $('fSort').value = F.sort;
+  filtLabel();
+}
+// Phone: the Filters button shows how many filters are on, so hidden filters aren't a surprise.
+function filtLabel() {
+  const n = ['st','t','g','p','tm','tier','src','pv'].filter(k => F[k]).length;
+  const open = $('filters').classList.contains('show');
+  $('bFilt').textContent = (open ? 'Hide filters' : 'Filters & sort') + (n ? ` (${n} on)` : '') + (open ? ' ▴' : ' ▾');
+  $('bFilt').classList.toggle('pri', !!n && !open);
 }
 function readFilters() {
   F = { q: $('fQ').value, st: $('fSt').value, t: $('fT').value, g: $('fG').value, p: $('fP').value, tm: $('fTm').value, tier: $('fTier').value, src: $('fSrc').value, sort: $('fSort').value, pv: $('fPv').value };
   try { localStorage.setItem('rb-filters', JSON.stringify(F)); } catch (e) {}
-  renderList();
+  filtLabel(); renderList();
 }
 function visible() {
   const q = F.q.trim().toLowerCase(), qd = q.replace(/\D/g, '');
@@ -435,18 +501,18 @@ function renderList() {
   const rows = ps.map(p => {
     const r = rv(p), tl = applied(p);
     return `<tr class="row${r.viewed || p.type !== 'app' ? '' : ' unseen'}${S.open === p.key ? ' sel' : ''}" data-k="${esc(p.key)}" tabindex="0">
-      <td>${p.type === 'app' ? `<span class="dot${r.viewed ? ' seen' : ''}" title="${r.viewed ? 'Viewed' : 'Not viewed yet'}"></span>` : ''}</td>
-      <td><b>${esc(p.f.name)}</b>${p.type === 'cur' ? ' <span class="chip cur">Current</span>' : ''}<div class="small">${esc(p.f.club)}</div></td>
-      <td>${esc(gradOf(p))}</td>
-      <td>${esc(posOf(p).join(', '))}</td>
+      <td class="c-dot">${p.type === 'app' ? `<span class="dot${r.viewed ? ' seen' : ''}" title="${r.viewed ? 'Viewed' : 'Not viewed yet'}"></span>` : ''}</td>
+      <td class="c-name"><b>${esc(p.f.name)}</b>${p.type === 'cur' ? ' <span class="chip cur">Current</span>' : ''}<div class="small only-sm">${esc([gradOf(p), posOf(p).join(', ')].filter(Boolean).join(' · '))}</div><div class="small">${esc(p.f.club)}</div></td>
+      <td class="hide-sm">${esc(gradOf(p))}</td>
+      <td class="hide-sm">${esc(posOf(p).join(', '))}</td>
       <td class="hide-sm">${esc(handShort(p.f.hand))}</td>
       <td class="hide-sm">${prevOf(p).length ? `<div class="small">Played ${prevOf(p).length}</div>` : ''}${tl.map(t => `<span class="chip${eligible(p, t) ? '' : ' warn'}" title="${esc(tInfo(t))}${eligible(p, t) ? '' : ' — not this player’s class'}">${esc(t)}</span>`).join('')}</td>
-      <td><span class="stars">${stars(r.rating)}</span><div>${tierChip(tierOf(p))}</div></td>
-      <td>${placedTeams(p).map(t => `<span class="chip team">${esc(t)}</span>`).join('') || `<span class="small">${esc(r.status || 'New')}</span>`}</td>
+      <td class="c-rate"><span class="stars">${stars(r.rating)}</span><div>${tierChip(tierOf(p))}</div></td>
+      <td class="c-team">${placedTeams(p).map(t => `<span class="chip team">${esc(t)}</span>`).join('') || `<span class="small">${esc(r.status || 'New')}</span>`}</td>
       <td class="hide-sm small">${esc(String(p.f.ts || '').split(' ')[0])}</td></tr>`;
   }).join('');
-  $('list').innerHTML = `<div class="count"><span>Showing ${ps.length} of ${S.players.length}</span><span>Click a player to review · opening marks them viewed</span></div>
-    <table><thead><tr><th></th><th>Player</th><th>Class</th><th>Position</th><th class="hide-sm">Hand</th><th class="hide-sm">Tournaments</th><th>Rating</th><th>Team / status</th><th class="hide-sm">Submitted</th></tr></thead>
+  $('list').innerHTML = `<div class="count"><span>Showing ${ps.length} of ${S.players.length}</span><span class="hide-sm">Click a player to review · opening marks them viewed</span></div>
+    <table><thead><tr><th></th><th>Player</th><th class="hide-sm">Class</th><th class="hide-sm">Position</th><th class="hide-sm">Hand</th><th class="hide-sm">Tournaments</th><th>Rating</th><th>Team / status</th><th class="hide-sm">Submitted</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="9" class="empty">No players match these filters.</td></tr>'}</tbody></table>`;
 }
 
@@ -552,8 +618,8 @@ function renderRosters() {
       <select data-move="${esc(p.key)}" aria-label="Team for ${esc(p.f.name)}"><option value="">${team ? 'Remove from team' : 'Place on…'}</option>${S.teams.map(t => `<option value="${esc(t.name)}"${t.name === team ? ' selected' : ''}>${esc(t.name)}${!team && sug.includes(t.name) ? ' (suggested)' : ''}</option>`).join('')}</select></div>`;
   };
   const posCount = list => { const c = {}; list.forEach(p => (posOf(p)[0] ? [posOf(p)[0]] : ['?']).forEach(x => c[x] = (c[x] || 0) + 1)); return Object.entries(c).map(([k, v]) => `<span class="chip">${esc(k)} ${v}</span>`).join(''); };
-  el.innerHTML = `<div class="tbar">${ts.map(t => `<button data-t="${esc(t)}" class="${t === rT ? 'on' : ''}" title="${esc(tInfo(t))}">${esc(t)}${CAT[t] && CAT[t].when ? `<span class="tdate">${esc(CAT[t].when.replace(/(\w{3})\w*/, '$1'))}</span>` : ''}</button>`).join('')}
-      <label style="display:flex;gap:6px;align-items:center;margin:0 0 0 auto;font-size:14px"><input type="checkbox" id="rCur" style="width:auto;min-height:0"${incCur ? ' checked' : ''}> Also show all other current players</label></div>
+  el.innerHTML = `<div class="tline"><div class="tbar">${ts.map(t => `<button data-t="${esc(t)}" class="${t === rT ? 'on' : ''}" title="${esc(tInfo(t))}">${esc(t)}${CAT[t] && CAT[t].when ? `<span class="tdate">${esc(CAT[t].when.replace(/(\w{3})\w*/, '$1'))}</span>` : ''}</button>`).join('')}</div>
+      <label class="rcur"><input type="checkbox" id="rCur" style="width:auto;min-height:0"${incCur ? ' checked' : ''}> Also show all other current players</label></div>
     <div class="tinfo">${esc(rT)}<span>${esc(tInfo(rT) || 'No date or class info in the form option')}</span>${hidden.length ? `<span>Not shown (classes not eligible): ${esc(hidden.map(t => t.name).join(', '))}</span>` : ''}</div>
     <div class="cols">
       <div class="col pool"><h3>Not placed</h3><div class="meta">${pool.length} to place for ${esc(rT)} · by tier, then rating</div>${pool.map(p => card(p, '')).join('') || '<div class="empty">Everyone who applied is placed.</div>'}</div>
@@ -632,6 +698,8 @@ $('tApps').onclick = () => setTab('apps'); $('tRost').onclick = () => setTab('ro
 $('bRefresh').onclick = load;
 $('bSettings').onclick = openSettings; $('bAdd').onclick = openAdd;
 $('bExport').onclick = async () => { try { const n = await run('exportRosters', { order: ORDER, info: Object.fromEntries(ORDER.map(t => [t, { when: CAT[t].when ? CAT[t].when + (CAT[t].year ? ' ' + CAT[t].year : '') : '', where: CAT[t].where || '' }])) }); toast(`Wrote ${n} roster spots to the “Rosters” tab`); } catch (e) { toast('Export didn’t finish. ' + why(e)); } };
+$('bMore').onclick = () => { const on = $('adm').classList.toggle('show'); $('bMore').setAttribute('aria-expanded', on); };
+$('bFilt').onclick = () => { const on = $('filters').classList.toggle('show'); $('bFilt').setAttribute('aria-expanded', on); filtLabel(); };
 $('bHelp').onclick = () => $('mHelp').classList.add('open');
 $('bHelpOk').onclick = () => { $('mHelp').classList.remove('open'); try { localStorage.setItem('rb-helped', '1'); } catch (e) {} };
 try { if (!localStorage.getItem('rb-helped')) $('mHelp').classList.add('open'); } catch (e) {}

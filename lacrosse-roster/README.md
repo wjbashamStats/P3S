@@ -97,7 +97,7 @@ Their views and ratings are saved under their own name. Coaches only need the **
 
 ### A link for phones (optional, recommended)
 
-Buttons and menus don't work in the Google Sheets phone app, so give phone users a link to the board:
+The board is built to work on a phone: players show as cards, the filters fold away behind a **Filters & sort** button, and the less-used buttons sit under **More**. But buttons and menus don't work in the Google Sheets phone app, so phone users need a link to the board:
 
 1. In the Apps Script editor, click **Deploy → New deployment**, click the gear, and pick **Web app**.
 2. Set **Execute as** to **User accessing the web app** and **Who has access** to **Anyone with a Google account**, then click **Deploy**.
