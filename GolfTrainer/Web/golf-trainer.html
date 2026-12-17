@@ -287,7 +287,10 @@ table.yd td, table.yd th { padding: 7px 10px 7px 0; }
 .cmp-video { width: 100%; max-height: 60vh; background: #000; border-radius: 10px; }
 .cmp-empty { aspect-ratio: 9 / 16; max-height: 60vh; border: 1px dashed var(--line); border-radius: 10px; display: grid; place-items: center; text-align: center; padding: 12px; font-size: 13px; color: var(--ink-3); }
 .yd-edit { display: flex; flex-direction: column; gap: 8px; }
-.yd-row { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 8px; align-items: end; }
+.yd-row { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 8px; align-items: end; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.shots-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.shot-thumb { width: 64px; height: 110px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); padding: 0; background: var(--surface-2); cursor: zoom-in; }
+.shot-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; margin-top: 8px; }
 .area-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 520px) { .area-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -433,7 +436,12 @@ const CLUBS = ["Driver", "3 Wood", "5 Wood", "7 Wood", "Hybrid", "3 Iron", "4 Ir
 // Used only to prefill the first yardage form; nothing is saved until Save is tapped.
 const GARMIN_DEC17 = { date: "2026-12-17", source: "Garmin Golf, total distance (0 ft, 77°F)",
   totals: { "Driver": 226.7, "3 Wood": 209.8, "7 Wood": 179.0, "5 Iron": 167.6, "6 Iron": 162.1, "7 Iron": 148.6, "8 Iron": 134.9, "9 Iron": 119.2, "PW": 105.1, "52° Wedge": 96.0 } };
+// Estimated from the Garmin dispersion screenshot (±3 yds). spread = leftmost to rightmost shot, side = average miss (− left, + right).
+// 7 Wood and 5 Iron share near-identical pinks on the chart, so they're left for you to fill in; the 3 Wood is only 2 shots.
+GARMIN_DEC17.dispersion = { "Driver": { spread: 35, side: -8 }, "3 Wood": { spread: 43, side: 16 }, "6 Iron": { spread: 45, side: 6 }, "7 Iron": { spread: 22, side: 4 },
+  "8 Iron": { spread: 29, side: -2 }, "9 Iron": { spread: 30, side: 0 }, "PW": { spread: 15, side: 4 }, "52° Wedge": { spread: 12, side: 0 } };
 const DEFAULT_BAG = Object.keys(GARMIN_DEC17.totals);
+const sideText = (v) => (v == null || v === "" ? "—" : Math.round(v) === 0 ? "Center" : `${Math.abs(Math.round(v))} ${v < 0 ? "L" : "R"}`);
 const DEFAULT_SWING_CLUBS = ["Driver", "7 Iron", "52° Wedge"];
 const ANGLES = [["downTheLine", "Down the line"], ["faceOn", "Face on"]];
 const ANGLE_TITLE = Object.fromEntries(ANGLES);
@@ -765,14 +773,16 @@ function yardageTable(base, cur) {
   const clubs = [...new Set(Object.keys(cur.clubs || {}).concat(Object.keys(base.clubs || {})))].filter((c) => bag().includes(c) || (cur.clubs || {})[c]).sort((a, b) => clubRank(a) - clubRank(b));
   const showDelta = cur.id !== base.id;
   const hasCarry = clubs.some((c) => (cur.clubs || {})[c]?.carry != null);
-  return `<div class="scroll-x"><table class="yd"><thead><tr><th>Club</th>${hasCarry ? "<th>Carry</th>" : ""}<th>Total</th><th>Gap</th>${showDelta ? "<th>vs baseline</th>" : ""}</tr></thead><tbody>${clubs.map((c, i) => {
+  const hasDisp = clubs.some((c) => (cur.clubs || {})[c]?.spread != null);
+  return `<div class="scroll-x"><table class="yd"><thead><tr><th>Club</th>${hasCarry ? "<th>Carry</th>" : ""}<th>Total</th><th>Gap</th>${hasDisp ? "<th>Spread</th><th>Side</th>" : ""}${showDelta ? `<th title="Distance change vs baseline">Δ yds</th>` : ""}</tr></thead><tbody>${clubs.map((c, i) => {
     const now = (cur.clubs || {})[c] || {}, was = (base.clubs || {})[c] || {}; const next = clubs[i + 1] ? (cur.clubs || {})[clubs[i + 1]] : null;
     const diff = (a, b) => (a?.carry && b?.carry ? a.carry - b.carry : a?.total && b?.total ? a.total - b.total : null);
     const g = next ? diff(now, next) : null;
     const dc = showDelta ? diff(now, was) : null;
     const r1 = (v) => Math.round(v * 10) / 10;
-    return `<tr><td>${esc(c)}</td>${hasCarry ? `<td class="num">${now.carry != null ? `<b>${now.carry}</b>` : "—"}</td>` : ""}<td class="num">${now.total != null ? (now.carry == null ? `<b>${now.total}</b>` : now.total) : "—"}</td><td class="num muted">${g == null ? "" : r1(g)}</td>${showDelta ? `<td class="num">${dc == null ? "—" : r1(dc) === 0 ? `<span class="delta flat">0</span>` : `<span class="delta ${dc > 0 ? "up" : "down"}">${dc > 0 ? "+" : "−"}${r1(Math.abs(dc))}</span>`}</td>` : ""}</tr>`;
-  }).join("")}</tbody></table></div><p class="tiny muted">Yards. Gap is the distance to the next club, using carry where both clubs have it, otherwise total.${base.source ? ` Baseline from ${esc(base.source)}.` : ""}</p>`;
+    return `<tr><td>${esc(c)}</td>${hasCarry ? `<td class="num">${now.carry != null ? `<b>${now.carry}</b>` : "—"}</td>` : ""}<td class="num">${now.total != null ? (now.carry == null ? `<b>${now.total}</b>` : now.total) : "—"}</td><td class="num muted">${g == null ? "" : r1(g)}</td>${hasDisp ? `<td class="num">${now.spread ?? "—"}${showDelta && now.spread != null && was.spread != null && now.spread !== was.spread ? ` <span class="delta ${now.spread < was.spread ? "up" : "down"}">${now.spread < was.spread ? "−" : "+"}${r1(Math.abs(now.spread - was.spread))}</span>` : ""}</td><td class="num muted">${esc(sideText(now.side))}</td>` : ""}${showDelta ? `<td class="num">${dc == null ? "—" : r1(dc) === 0 ? `<span class="delta flat">0</span>` : `<span class="delta ${dc > 0 ? "up" : "down"}">${dc > 0 ? "+" : "−"}${r1(Math.abs(dc))}</span>`}</td>` : ""}</tr>`;
+  }).join("")}</tbody></table></div><p class="tiny muted">Yards. Gap is the distance to the next club, using carry where both clubs have it, otherwise total.${hasDisp ? " Spread is how wide your shots land, left to right (narrower is better); side is your average miss." : ""}${showDelta ? " Δ yds is the distance change since your baseline." : ""}${base.source ? ` Baseline from ${esc(base.source)}.` : ""}</p>
+  ${[base, cur].filter((y, i, a) => a.indexOf(y) === i).flatMap((y) => (y.images || []).map((m) => [y, m])).map(([y, m]) => { const u = mediaURL(m); return u ? `<button class="shot-thumb" data-act="view-image" data-src="${esc(u)}" aria-label="Screenshot from ${esc(fmtDate(y.date))}"><img src="${esc(u)}" alt=""></button>` : ""; }).join("") ? `<div class="shots-row">${[base, cur].filter((y, i, a) => a.indexOf(y) === i).flatMap((y) => (y.images || []).map((m) => [y, m])).map(([y, m]) => { const u = mediaURL(m); return u ? `<button class="shot-thumb" data-act="view-image" data-src="${esc(u)}" aria-label="Screenshot from ${esc(fmtDate(y.date))}"><img src="${esc(u)}" alt=""></button>` : ""; }).join("")}</div>` : ""}`;
 }
 function swingCell(club, angle, title) {
   const list = swingsFor(club, angle); const b = baselineSwing(list); const u = b ? mediaURL(b.video) : null;
@@ -802,19 +812,37 @@ function practiceCard() {
 
 function openYardages() {
   const isFirst = !S.yardage.length;
-  const cur = currentYardage() || (isFirst ? { clubs: Object.fromEntries(Object.entries(GARMIN_DEC17.totals).map(([c, t]) => [c, { total: t }])) } : null);
+  const latest = currentYardage();
+  const cur = latest ? JSON.parse(JSON.stringify(latest)) : { clubs: Object.fromEntries(Object.entries(GARMIN_DEC17.totals).map(([c, t]) => [c, { total: t }])) };
+  // Add the dispersion read from the Dec 17 screenshot if no spreads have been entered yet.
+  const addDisp = !Object.values(cur.clubs || {}).some((v) => v.spread != null);
+  if (addDisp) for (const [c, d] of Object.entries(GARMIN_DEC17.dispersion)) cur.clubs[c] = { ...(cur.clubs[c] || {}), ...d };
+  const fixLatest = !isFirst && addDisp; // default: fold the dispersion into the existing entry
   let clubs = bag();
+  const newImages = [];
   openSheet((el) => {
     const draw = () => {
       el.innerHTML = sheetFrame(isFirst ? "Set stock yardages" : "Update stock yardages", `<button class="btn primary sm" data-k="save">Save</button>`, `
         ${isFirst ? `<p class="notice">Prefilled with the total distances from your Garmin Golf bag (Dec 17). Add carry numbers if you have them, and the clubs not shown in the screenshot. Nothing is saved until you tap Save.</p>` : `<p class="small muted">Your normal full swing, in yards. Leave a club blank if you're not sure yet.</p>`}
-        <div class="form"><label class="field"><span>Date</span><input type="date" id="yd-date" value="${isFirst ? GARMIN_DEC17.date : toDateInput(new Date())}"></label>
-          <label class="field"><span>Source (optional)</span><input id="yd-src" value="${esc(isFirst ? GARMIN_DEC17.source : "")}" placeholder="e.g. Garmin Golf, launch monitor"></label></div>
+        ${addDisp ? `<p class="notice">Spread and side are estimated from your Garmin dispersion screenshot (about ±3 yds). 7 Wood and 5 Iron are left blank because their colors look the same on the chart, and the 3 Wood is only 2 shots.</p>` : ""}
+        <div class="form"><label class="field"><span>Date</span><input type="date" id="yd-date" value="${isFirst ? GARMIN_DEC17.date : fixLatest ? toDateInput(latest.date) : toDateInput(new Date())}"></label>
+          <label class="field"><span>Source (optional)</span><input id="yd-src" value="${esc(isFirst ? GARMIN_DEC17.source : fixLatest ? (latest.source || "") : "")}" placeholder="e.g. Garmin Golf, launch monitor"></label></div>
         <div class="yd-edit">${clubs.map((c) => { const v = (cur?.clubs || {})[c] || {}; return `<div class="yd-row"><b>${esc(c)}</b>
           <label class="field"><span>Carry</span><input type="number" min="0" step="any" inputmode="decimal" data-club="${esc(c)}" data-k2="carry" value="${v.carry ?? ""}"></label>
-          <label class="field"><span>Total</span><input type="number" min="0" step="any" inputmode="decimal" data-club="${esc(c)}" data-k2="total" value="${v.total ?? ""}"></label></div>`; }).join("")}</div>
+          <label class="field"><span>Total</span><input type="number" min="0" step="any" inputmode="decimal" data-club="${esc(c)}" data-k2="total" value="${v.total ?? ""}"></label>
+          <span></span>
+          <label class="field"><span>Spread L–R</span><input type="number" min="0" step="any" inputmode="decimal" data-club="${esc(c)}" data-k2="spread" value="${v.spread ?? ""}"></label>
+          <label class="field"><span>Side (− L, + R)</span><input type="number" step="any" inputmode="numeric" data-club="${esc(c)}" data-k2="side" value="${v.side ?? ""}"></label></div>`; }).join("")}</div>
+        <div class="section"><h3>Screenshots</h3><p class="tiny muted">Attach your Garmin bag and dispersion screenshots as the exact record.</p>
+          <div class="row"><label class="btn sm">Add screenshots<input type="file" accept="image/*" multiple id="yd-shots"></label><span class="small muted" id="yd-shot-count">${(cur.images || []).length ? `${(cur.images || []).length} attached` : ""}</span></div></div>
         <details><summary class="small">Clubs in my bag</summary><div class="bag">${CLUBS.map((c) => `<label class="check small"><input type="checkbox" data-bag="${esc(c)}" ${clubs.includes(c) ? "checked" : ""}> ${esc(c)}</label>`).join("")}</div></details>
-        ${isFirst ? "" : `<label class="check small"><input type="checkbox" id="yd-baseline"> Make this my new baseline</label>`}`);
+        ${isFirst ? "" : `<label class="check small"><input type="checkbox" id="yd-fix" ${fixLatest ? "checked" : ""}> Save into the latest entry (${esc(fmtDate(latest.date))}) instead of adding a new one</label>
+          <label class="check small"><input type="checkbox" id="yd-baseline"> Make this my new baseline</label>`}`);
+      $("#yd-shots", el).addEventListener("change", async (e) => {
+        const files = [...e.target.files]; if (!files.length) return; toast("Adding screenshots…");
+        for (const f of files.slice(0, 6)) newImages.push(await storeMedia(f));
+        $("#yd-shot-count", el).textContent = `${(cur.images || []).length + newImages.length} attached`;
+      });
     };
     draw();
     el.addEventListener("change", (e) => {
@@ -832,8 +860,14 @@ function openYardages() {
       if (!Object.keys(values).length) { toast("Enter at least one distance."); return; }
       const dt = $("#yd-date", el).value;
       await saveSetting("setting-bag", { clubs });
-      await saveRec({ id: newId("yardage"), kind: "yardage", date: (dt ? new Date(dt + "T12:00") : new Date()).toISOString(), clubs: values, source: $("#yd-src", el).value.trim(), baseline: !!$("#yd-baseline", el)?.checked });
-      closeSheet(); render(); toast(isFirst ? "Baseline yardages saved." : "Yardages updated.");
+      const intoLatest = !isFirst && $("#yd-fix", el)?.checked;
+      const rec = intoLatest ? latest : { id: newId("yardage"), kind: "yardage", images: [] };
+      rec.date = (dt ? new Date(dt + "T12:00") : new Date()).toISOString();
+      rec.clubs = values; rec.source = $("#yd-src", el).value.trim();
+      rec.images = (intoLatest ? (latest.images || []) : []).concat(newImages);
+      if ($("#yd-baseline", el)?.checked) rec.baseline = true;
+      await saveRec(rec);
+      closeSheet(); render(); toast(isFirst ? "Baseline saved." : intoLatest ? "Entry updated." : "Yardages updated.");
     });
   });
 }
@@ -1298,6 +1332,7 @@ const ACTIONS = {
   "open-slot": (a) => openSlot(a.dataset.club, a.dataset.angle),
   "add-swing-club": async () => { const c = $("#add-swing-club")?.value; if (c) { await saveSetting("setting-swingclubs", { clubs: swingClubs().concat([c]) }); render(); } },
   "other-swings": openOtherSwings,
+  "view-image": (a) => { const v = document.createElement("div"); v.className = "viewer"; v.innerHTML = `<img src="${esc(a.dataset.src)}" alt="Screenshot">`; v.addEventListener("click", () => v.remove()); document.body.appendChild(v); },
   "open-drill": (a) => openDrill(a.dataset.name),
   "log-drill": (a) => { const t = drillByName(a.dataset.name); openLogger(t?.area || "driving", null, a.dataset.name); },
   "new-session": (a) => openLogger(a.dataset.area),
