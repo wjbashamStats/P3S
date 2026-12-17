@@ -288,6 +288,7 @@ table.yd td, table.yd th { padding: 7px 10px 7px 0; }
 .cmp-empty { aspect-ratio: 9 / 16; max-height: 60vh; border: 1px dashed var(--line); border-radius: 10px; display: grid; place-items: center; text-align: center; padding: 12px; font-size: 13px; color: var(--ink-3); }
 .yd-edit { display: flex; flex-direction: column; gap: 8px; }
 .yd-row { display: grid; grid-template-columns: 70px 1fr 1fr; gap: 8px; align-items: end; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+table.yd td.neg { color: var(--bad); font-weight: 600; }
 .shots-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .shot-thumb { width: 64px; height: 110px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); padding: 0; background: var(--surface-2); cursor: zoom-in; }
 .shot-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -440,6 +441,8 @@ const GARMIN_DEC17 = { date: "2026-12-17", source: "Garmin Golf, total distance 
 // 7 Wood and 5 Iron share near-identical pinks on the chart, so they're left for you to fill in; the 3 Wood is only 2 shots.
 GARMIN_DEC17.dispersion = { "Driver": { spread: 35, side: -8 }, "3 Wood": { spread: 43, side: 16 }, "6 Iron": { spread: 45, side: 6 }, "7 Iron": { spread: 22, side: 4 },
   "8 Iron": { spread: 29, side: -2 }, "9 Iron": { spread: 30, side: 0 }, "PW": { spread: 15, side: 4 }, "52° Wedge": { spread: 12, side: 0 } };
+// Carry from the Garmin "Carry" view, same day. The 52° Wedge is cut off in the screenshot; 92.1 comes from the 8.0-yd gap Garmin shows after PW.
+GARMIN_DEC17.carry = { "Driver": 199.0, "3 Wood": 181.5, "7 Wood": 165.1, "5 Iron": 145.1, "6 Iron": 149.5, "7 Iron": 139.7, "8 Iron": 126.9, "9 Iron": 112.1, "PW": 100.1, "52° Wedge": 92.1 };
 const DEFAULT_BAG = Object.keys(GARMIN_DEC17.totals);
 const sideText = (v) => (v == null || v === "" ? "—" : Math.round(v) === 0 ? "Center" : `${Math.abs(Math.round(v))} ${v < 0 ? "L" : "R"}`);
 const DEFAULT_SWING_CLUBS = ["Driver", "7 Iron", "52° Wedge"];
@@ -780,8 +783,8 @@ function yardageTable(base, cur) {
     const g = next ? diff(now, next) : null;
     const dc = showDelta ? diff(now, was) : null;
     const r1 = (v) => Math.round(v * 10) / 10;
-    return `<tr><td>${esc(c)}</td>${hasCarry ? `<td class="num">${now.carry != null ? `<b>${now.carry}</b>` : "—"}</td>` : ""}<td class="num">${now.total != null ? (now.carry == null ? `<b>${now.total}</b>` : now.total) : "—"}</td><td class="num muted">${g == null ? "" : r1(g)}</td>${hasDisp ? `<td class="num">${now.spread ?? "—"}${showDelta && now.spread != null && was.spread != null && now.spread !== was.spread ? ` <span class="delta ${now.spread < was.spread ? "up" : "down"}">${now.spread < was.spread ? "−" : "+"}${r1(Math.abs(now.spread - was.spread))}</span>` : ""}</td><td class="num muted">${esc(sideText(now.side))}</td>` : ""}${showDelta ? `<td class="num">${dc == null ? "—" : r1(dc) === 0 ? `<span class="delta flat">0</span>` : `<span class="delta ${dc > 0 ? "up" : "down"}">${dc > 0 ? "+" : "−"}${r1(Math.abs(dc))}</span>`}</td>` : ""}</tr>`;
-  }).join("")}</tbody></table></div><p class="tiny muted">Yards. Gap is the distance to the next club, using carry where both clubs have it, otherwise total.${hasDisp ? " Spread is how wide your shots land, left to right (narrower is better); side is your average miss." : ""}${showDelta ? " Δ yds is the distance change since your baseline." : ""}${base.source ? ` Baseline from ${esc(base.source)}.` : ""}</p>
+    return `<tr><td>${esc(c)}</td>${hasCarry ? `<td class="num">${now.carry != null ? `<b>${now.carry}</b>` : "—"}</td>` : ""}<td class="num">${now.total != null ? (now.carry == null ? `<b>${now.total}</b>` : now.total) : "—"}</td><td class="num ${g != null && g < 0 ? "neg" : "muted"}" ${g != null && g < 0 ? `title="${esc(clubs[i + 1])} goes further than ${esc(c)}"` : ""}>${g == null ? "" : r1(g)}</td>${hasDisp ? `<td class="num">${now.spread ?? "—"}${showDelta && now.spread != null && was.spread != null && now.spread !== was.spread ? ` <span class="delta ${now.spread < was.spread ? "up" : "down"}">${now.spread < was.spread ? "−" : "+"}${r1(Math.abs(now.spread - was.spread))}</span>` : ""}</td><td class="num muted">${esc(sideText(now.side))}</td>` : ""}${showDelta ? `<td class="num">${dc == null ? "—" : r1(dc) === 0 ? `<span class="delta flat">0</span>` : `<span class="delta ${dc > 0 ? "up" : "down"}">${dc > 0 ? "+" : "−"}${r1(Math.abs(dc))}</span>`}</td>` : ""}</tr>`;
+  }).join("")}</tbody></table></div><p class="tiny muted">Yards. Gap is the distance to the next club, using carry where both clubs have it, otherwise total.${clubs.some((c, i) => { const a = (cur.clubs || {})[c], b = (cur.clubs || {})[clubs[i + 1]]; return a && b && (a.carry && b.carry ? a.carry - b.carry : a.total && b.total ? a.total - b.total : 0) < 0; }) ? " A red gap means the next club goes further than this one." : ""}${hasDisp ? " Spread is how wide your shots land, left to right (narrower is better); side is your average miss." : ""}${showDelta ? " Δ yds is the distance change since your baseline." : ""}${base.source ? ` Baseline from ${esc(base.source)}.` : ""}</p>
   ${[base, cur].filter((y, i, a) => a.indexOf(y) === i).flatMap((y) => (y.images || []).map((m) => [y, m])).map(([y, m]) => { const u = mediaURL(m); return u ? `<button class="shot-thumb" data-act="view-image" data-src="${esc(u)}" aria-label="Screenshot from ${esc(fmtDate(y.date))}"><img src="${esc(u)}" alt=""></button>` : ""; }).join("") ? `<div class="shots-row">${[base, cur].filter((y, i, a) => a.indexOf(y) === i).flatMap((y) => (y.images || []).map((m) => [y, m])).map(([y, m]) => { const u = mediaURL(m); return u ? `<button class="shot-thumb" data-act="view-image" data-src="${esc(u)}" aria-label="Screenshot from ${esc(fmtDate(y.date))}"><img src="${esc(u)}" alt=""></button>` : ""; }).join("")}</div>` : ""}`;
 }
 function swingCell(club, angle, title) {
@@ -817,13 +820,17 @@ function openYardages() {
   // Add the dispersion read from the Dec 17 screenshot if no spreads have been entered yet.
   const addDisp = !Object.values(cur.clubs || {}).some((v) => v.spread != null);
   if (addDisp) for (const [c, d] of Object.entries(GARMIN_DEC17.dispersion)) cur.clubs[c] = { ...(cur.clubs[c] || {}), ...d };
-  const fixLatest = !isFirst && addDisp; // default: fold the dispersion into the existing entry
+  // Same for carry from the Garmin carry view.
+  const addCarry = !Object.values(cur.clubs || {}).some((v) => v.carry != null);
+  if (addCarry) for (const [c, v] of Object.entries(GARMIN_DEC17.carry)) cur.clubs[c] = { ...(cur.clubs[c] || {}), carry: v };
+  const fixLatest = !isFirst && (addDisp || addCarry); // default: fold the Garmin numbers into the existing entry
   let clubs = bag();
   const newImages = [];
   openSheet((el) => {
     const draw = () => {
       el.innerHTML = sheetFrame(isFirst ? "Set stock yardages" : "Update stock yardages", `<button class="btn primary sm" data-k="save">Save</button>`, `
         ${isFirst ? `<p class="notice">Prefilled with the total distances from your Garmin Golf bag (Dec 17). Add carry numbers if you have them, and the clubs not shown in the screenshot. Nothing is saved until you tap Save.</p>` : `<p class="small muted">Your normal full swing, in yards. Leave a club blank if you're not sure yet.</p>`}
+        ${addCarry ? `<p class="notice">Carry distances added from your Garmin carry view (Dec 17). The 52° Wedge carry (92.1) is worked out from the 8.0-yd gap Garmin shows after your PW, since it's cut off in the screenshot; correct it if needed.</p>` : ""}
         ${addDisp ? `<p class="notice">Spread and side are estimated from your Garmin dispersion screenshot (about ±3 yds). 7 Wood and 5 Iron are left blank because their colors look the same on the chart, and the 3 Wood is only 2 shots.</p>` : ""}
         <div class="form"><label class="field"><span>Date</span><input type="date" id="yd-date" value="${isFirst ? GARMIN_DEC17.date : fixLatest ? toDateInput(latest.date) : toDateInput(new Date())}"></label>
           <label class="field"><span>Source (optional)</span><input id="yd-src" value="${esc(isFirst ? GARMIN_DEC17.source : fixLatest ? (latest.source || "") : "")}" placeholder="e.g. Garmin Golf, launch monitor"></label></div>
