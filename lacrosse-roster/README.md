@@ -13,22 +13,31 @@ A roster tool that runs inside the Google Sheet that collects your form response
 - **Current players**: add them with the "Add current player" button, or paste rows into the **Current Players** tab. They're reviewed and placed the same way as applicants.
 - **Export rosters to sheet**: writes a clean **Rosters** tab with one row per player per tournament. It includes sizes, jersey choices and parent contact info.
 
-## Setup (about 5 minutes, once)
+## For coaches (nothing to install)
+
+1. Open the spreadsheet. It opens on the **Start Here** tab.
+2. Click the orange **Open Roster Board** button.
+3. The first time only, Google asks for permission. Click **Continue**, pick your account and click **Allow**. If it says "Google hasn't verified this app", click **Advanced**, then **Go to Roster Board**, then **Allow**. The board can only read and save this one spreadsheet.
+
+That's it. Everything saves by itself, and the **? Help** button inside the board explains the rest. On a phone, use the board's web link instead (see "A link for phones" below), because buttons and menus don't work in the Google Sheets phone app.
+
+## Setup for the organizer (about 5 minutes, once)
 
 1. Open the Google Sheet that holds the form responses.
-2. Go to **Extensions → Apps Script**.
-3. In the editor, replace everything in `Code.gs` with the contents of [`Code.gs`](Code.gs).
+2. Go to **Extensions → Apps Script**. Click **Untitled project** at the top and rename it **Roster Board** (coaches see this name on Google's permission screen).
+3. Replace everything in `Code.gs` with the contents of [`Code.gs`](Code.gs).
 4. Click **+ → Script**, name it `Import`, and paste in the contents of [`Import.gs`](Import.gs).
-5. Click **+ → HTML**, name the file `Index` (exactly), and paste in the contents of [`Index.html`](Index.html).
-6. Click **Save**, then go back to the sheet and reload the page.
-7. A **Roster Board** menu appears. Choose **Roster Board → Set up / repair tabs**. Google asks you to authorize the script the first time; it only accesses this spreadsheet.
-8. Choose **Roster Board → Import players from roster tabs** to load everyone from your existing roster tabs (see below).
-9. Choose **Roster Board → Open roster board**.
+5. Click **+ → HTML**, name it `Index` (exactly), and paste in the contents of [`Index.html`](Index.html).
+6. Click **Save**, go back to the sheet and reload the page.
+7. Choose **Roster Board → Setup (organizer only) → First-time setup** and allow access when Google asks.
+
+First-time setup creates the tabs below, imports players from your roster tabs, adds the **Start Here** tab for coaches, and opens the board. You can run it again at any time; nothing is duplicated.
 
 The setup step adds these tabs. It never edits your form responses tab.
 
 | Tab | Holds |
 |---|---|
+| Start Here | First tab coaches see: the Open Roster Board button and plain instructions |
 | Current Players | Your existing players: the form's columns, plus Height, Weight, Tier, Previous Tournaments and Import Notes |
 | Import Review | Written by the roster import: merges, possible duplicates and skipped entries to check |
 | Review | Viewed by, rating, tier, status, placements and notes for each player |
@@ -41,7 +50,7 @@ If your responses tab isn't called "Form Responses 1", type its name next to **R
 
 ## Importing players from your roster tabs
 
-**Roster Board → Import players from roster tabs** reads your hand-built roster tabs, including the cell colours, and builds the **Current Players** list. Each player gets their name, class, position, club (where a tab has one), tier and every past tournament they played.
+**Roster Board → Setup (organizer only) → Import players from roster tabs** (also run by First-time setup) reads your hand-built roster tabs, including the cell colours, and builds the **Current Players** list. Each player gets their name, class, position, club (where a tab has one), tier and every past tournament they played.
 
 **Colours**
 
@@ -78,17 +87,23 @@ Add or remove rows as tournaments happen. For example, once Sandstorm is played,
 
 Height and weight are separate columns in Current Players and are left blank by the import.
 
-## Sharing with your co-coach
+## Sharing with coaches
 
-Share the spreadsheet with them as an **Editor**. They get the same Roster Board menu, and their views and ratings are saved under their own email.
+Share the spreadsheet with each coach as an **Editor** (the **Share** button, top right) and send them this:
 
-### Optional: a full-page link instead of the pop-up
+> Open the spreadsheet and click the orange **Open Roster Board** button on the Start Here tab. The first time, Google asks for permission: click Continue, then Allow (if it says the app isn't verified, click Advanced, then Go to Roster Board).
 
-In the Apps Script editor, go to **Deploy → New deployment → Web app** and choose:
-- **Execute as:** User accessing the web app
-- **Who has access:** Anyone with a Google account
+Their views and ratings are saved under their own name. Coaches only need the **▶ Open roster board** menu item; everything under **Setup (organizer only)** is for you.
 
-Only people the spreadsheet is shared with can see any data. Everyone else gets an error. Bookmark the `/exec` link it gives you. After you change the code, use **Deploy → Manage deployments → Edit → New version** to update the link.
+### A link for phones (optional, recommended)
+
+Buttons and menus don't work in the Google Sheets phone app, so give phone users a link to the board:
+
+1. In the Apps Script editor, click **Deploy → New deployment**, click the gear, and pick **Web app**.
+2. Set **Execute as** to **User accessing the web app** and **Who has access** to **Anyone with a Google account**, then click **Deploy**.
+3. Run **Roster Board → Setup (organizer only) → Repair tabs / rebuild Start Here**. The link now appears on the Start Here tab.
+
+Only people the spreadsheet is shared with can see any data; everyone else gets an error. After you change the code, use **Deploy → Manage deployments → Edit → New version** so the link picks up the change.
 
 ## Notes
 

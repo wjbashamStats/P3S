@@ -113,6 +113,7 @@ dd{margin:0;overflow-wrap:anywhere}
 .box{background:#fff;border-radius:14px;width:min(680px,100%);padding:20px 22px}
 .box h2{font-size:30px;margin-bottom:12px}
 .box .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.help ol{padding-left:22px;margin:10px 0 14px}.help li{margin:0 0 10px;font-size:15px;line-height:1.45}
 .trow{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
 
 #toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;display:none;z-index:30;max-width:90vw}
@@ -138,6 +139,7 @@ dd{margin:0;overflow-wrap:anywhere}
     <button class="ghost" id="bSettings">Teams &amp; tournaments</button>
     <button class="ghost" id="bAdd">Add current player</button>
     <button class="pri" id="bExport">Export rosters to sheet</button>
+    <button class="ghost" id="bHelp" title="How to use the board">? Help</button>
     <div class="sub" id="sub">Loading from your sheet…</div>
   </div>
   <div class="stats" id="stats"></div>
@@ -209,6 +211,20 @@ dd{margin:0;overflow-wrap:anywhere}
   <div class="foot"><button type="button" id="bAddCancel">Cancel</button><button class="pri" type="submit" id="bAddSave">Add player</button></div></form>
 </div></div>
 
+<div class="modal" id="mHelp"><div class="box help">
+  <h2>How to use the roster board</h2>
+  <p class="small">Everything saves by itself. Nothing you do here changes the form answers.</p>
+  <ol>
+    <li><b>Find players.</b> Use the boxes on the left to show one tournament, class or position. <b>Clear filters</b> shows everyone again.</li>
+    <li><b>Look at an application.</b> Click a name. Details open on the right. An orange dot <span class="dot" style="margin:0 2px"></span> means nobody has looked at it yet.</li>
+    <li><b>Rate them.</b> Click the stars, pick a tier (Elite, Starter, Bubble) and add a note if you like.</li>
+    <li><b>Put them on a team.</b> Under each tournament they applied to, pick a team.</li>
+    <li><b>See the rosters.</b> Click <b>Rosters</b> at the top, then a tournament. Players not on a team yet are listed first.</li>
+  </ol>
+  <p class="small"><b>Don’t see new applications?</b> Click <b>Refresh</b>. <b>Something looks wrong?</b> Close the board and open it again from the <b>Start Here</b> tab.</p>
+  <div class="foot"><button class="pri" id="bHelpOk">Got it</button></div>
+</div></div>
+
 <div id="toast"></div>
 
 <script>
@@ -235,6 +251,14 @@ let F = { q:'', st:'', t:'', g:'', p:'', tm:'', tier:'', src:'', sort:'new', pv:
 let rT = '';
 try { Object.assign(F, JSON.parse(localStorage.getItem('rb-filters') || '{}')); rT = localStorage.getItem('rb-tourn') || ''; } catch (e) {}
 
+// Plain-language version of an error, for coaches.
+function why(e) {
+  const m = String(e && e.message || e || '');
+  if (/permission|authori[sz]|access denied|not have access/i.test(m)) return 'You don’t have access to the spreadsheet. Ask the organizer to share it with you as an Editor.';
+  if (/network|failed to fetch|timed? ?out|disconnected|offline/i.test(m)) return 'Lost the connection. Check your internet, then try again.';
+  if (/lock/i.test(m)) return 'Someone else was saving at the same moment. Try again.';
+  return 'Something went wrong. Try again, or close the board and reopen it. (' + m + ')';
+}
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => t.style.display = 'none', 3500); }
 
 /* ---------- derived values ---------- */
@@ -503,7 +527,7 @@ async function save(p, patch, quiet) {
     if (S.open === p.key && !quiet && !('notes' in patch)) renderDetail();
   } catch (e) {
     S.rev[p.key] = before; renderStats(); renderList(); renderDetail();
-    toast('Could not save: ' + (e && e.message || e));
+    toast('Not saved. ' + why(e));
   }
 }
 
@@ -562,7 +586,7 @@ async function saveSettings() {
   const tourn = draft.tourn.map(t => t.trim()).filter(Boolean);
   $('bSetSave').disabled = true;
   try { const r = await run('saveSettings', teams, tourn); S.teams = r.teams; S.extraT = r.tournaments; buildCatalog(); $('mSettings').classList.remove('open'); toast('Teams saved'); fillFilters(); renderAll(); }
-  catch (e) { toast('Could not save: ' + (e && e.message || e)); }
+  catch (e) { toast('Not saved. ' + why(e)); }
   $('bSetSave').disabled = false;
 }
 
@@ -577,7 +601,7 @@ async function addPlayer(e) {
   if (!f.name) return;
   $('bAddSave').disabled = true;
   try { await run('addCurrentPlayer', f); $('mAdd').classList.remove('open'); toast(f.name + ' added'); await load(); }
-  catch (err) { toast('Could not add: ' + (err && err.message || err)); }
+  catch (err) { toast('Player not added. ' + why(err)); }
   $('bAddSave').disabled = false;
 }
 
@@ -591,8 +615,8 @@ async function load() {
     $('sub').textContent = `Reading “${d.responsesTab || 'no responses tab found'}” · ${d.players.length} players${d.me ? ' · signed in as ' + d.me : ''}`;
     buildCatalog(); fillFilters(); renderAll();
   } catch (e) {
-    $('sub').textContent = 'Could not load: ' + (e && e.message || e);
-    $('list').innerHTML = `<div class="blank"><h2>Couldn’t read the sheet</h2><p>${esc(e && e.message || e)}</p><p>Make sure you have edit access to the spreadsheet, then press Refresh.</p></div>`;
+    $('sub').textContent = 'Could not load the players';
+    $('list').innerHTML = `<div class="blank"><h2>Couldn’t load the players</h2><p>${esc(why(e))}</p><p><button class="pri" onclick="document.getElementById('bRefresh').click()">Try again</button></p></div>`;
   }
 }
 function setTab(t) {
@@ -607,7 +631,10 @@ $('stats').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) ret
 $('tApps').onclick = () => setTab('apps'); $('tRost').onclick = () => setTab('rost');
 $('bRefresh').onclick = load;
 $('bSettings').onclick = openSettings; $('bAdd').onclick = openAdd;
-$('bExport').onclick = async () => { try { const n = await run('exportRosters', { order: ORDER, info: Object.fromEntries(ORDER.map(t => [t, { when: CAT[t].when ? CAT[t].when + (CAT[t].year ? ' ' + CAT[t].year : '') : '', where: CAT[t].where || '' }])) }); toast(`Wrote ${n} roster spots to the “Rosters” tab`); } catch (e) { toast('Export failed: ' + (e && e.message || e)); } };
+$('bExport').onclick = async () => { try { const n = await run('exportRosters', { order: ORDER, info: Object.fromEntries(ORDER.map(t => [t, { when: CAT[t].when ? CAT[t].when + (CAT[t].year ? ' ' + CAT[t].year : '') : '', where: CAT[t].where || '' }])) }); toast(`Wrote ${n} roster spots to the “Rosters” tab`); } catch (e) { toast('Export didn’t finish. ' + why(e)); } };
+$('bHelp').onclick = () => $('mHelp').classList.add('open');
+$('bHelpOk').onclick = () => { $('mHelp').classList.remove('open'); try { localStorage.setItem('rb-helped', '1'); } catch (e) {} };
+try { if (!localStorage.getItem('rb-helped')) $('mHelp').classList.add('open'); } catch (e) {}
 
 $('list').addEventListener('click', e => { const tr = e.target.closest('tr[data-k]'); if (tr) openPlayer(tr.dataset.k); });
 $('list').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-k]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPlayer(tr.dataset.k); } });
@@ -657,7 +684,8 @@ $('bAddCancel').onclick = () => $('mAdd').classList.remove('open');
 $('addForm').onsubmit = addPlayer;
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
-  if ($('mSettings').classList.contains('open')) $('mSettings').classList.remove('open');
+  if ($('mHelp').classList.contains('open')) $('bHelpOk').click();
+  else if ($('mSettings').classList.contains('open')) $('mSettings').classList.remove('open');
   else if ($('mAdd').classList.contains('open')) $('mAdd').classList.remove('open');
   else if (S.open) closePlayer();
 });
