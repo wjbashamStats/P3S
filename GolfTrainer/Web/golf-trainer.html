@@ -427,9 +427,14 @@ function parseRoundsCSV(text) {
 }
 
 // ---------------------------------------------------------------- reference data
-const CLUBS = ["Driver", "3 Wood", "5 Wood", "7 Wood", "Hybrid", "3 Iron", "4 Iron", "5 Iron", "6 Iron", "7 Iron", "8 Iron", "9 Iron", "PW", "GW", "SW", "LW"];
-const DEFAULT_BAG = ["Driver", "3 Wood", "Hybrid", "5 Iron", "6 Iron", "7 Iron", "8 Iron", "9 Iron", "PW", "GW", "SW", "LW"];
-const DEFAULT_SWING_CLUBS = ["Driver", "7 Iron", "SW"];
+const CLUBS = ["Driver", "3 Wood", "5 Wood", "7 Wood", "Hybrid", "3 Iron", "4 Iron", "5 Iron", "6 Iron", "7 Iron", "8 Iron", "9 Iron", "PW",
+  "GW", "50° Wedge", "52° Wedge", "54° Wedge", "SW", "56° Wedge", "58° Wedge", "LW", "60° Wedge"];
+// Walker's bag as shown in Garmin Golf on Dec 17, 2026: average TOTAL distance (carry + roll), 0 ft, 77°F.
+// Used only to prefill the first yardage form; nothing is saved until Save is tapped.
+const GARMIN_DEC17 = { date: "2026-12-17", source: "Garmin Golf, total distance (0 ft, 77°F)",
+  totals: { "Driver": 226.7, "3 Wood": 209.8, "7 Wood": 179.0, "5 Iron": 167.6, "6 Iron": 162.1, "7 Iron": 148.6, "8 Iron": 134.9, "9 Iron": 119.2, "PW": 105.1, "52° Wedge": 96.0 } };
+const DEFAULT_BAG = Object.keys(GARMIN_DEC17.totals);
+const DEFAULT_SWING_CLUBS = ["Driver", "7 Iron", "52° Wedge"];
 const ANGLES = [["downTheLine", "Down the line"], ["faceOn", "Face on"]];
 const ANGLE_TITLE = Object.fromEntries(ANGLES);
 const clubRank = (c) => { const i = CLUBS.indexOf(c); return i < 0 ? 99 : i; };
@@ -735,7 +740,7 @@ VIEWS.baseline = function () {
   <section class="card">
     <div class="spread"><div><h2>Stock yardages</h2><p class="tiny muted">${base ? `Baseline ${esc(fmtDate(base.date))}${cur && cur.id !== base.id ? ` · updated ${esc(fmtDate(cur.date))}` : ""}` : "Not set yet"}</p></div>
       <button class="btn ${base ? "" : "primary"}" data-act="edit-yardages">${base ? "Update" : "Set yardages"}</button></div>
-    ${base ? yardageTable(base, cur) : `<p class="small muted">Enter the carry and total you hit with each club on a normal full swing. Update them whenever they change; the first set stays as your baseline.</p>`}
+    ${base ? yardageTable(base, cur) : `<p class="small">Your Garmin Golf distances from Dec 17 are ready. Tap <b>Set yardages</b> to review and save them as your baseline.</p>`}
   </section>
 
   <section class="card">
@@ -759,12 +764,15 @@ VIEWS.baseline = function () {
 function yardageTable(base, cur) {
   const clubs = [...new Set(Object.keys(cur.clubs || {}).concat(Object.keys(base.clubs || {})))].filter((c) => bag().includes(c) || (cur.clubs || {})[c]).sort((a, b) => clubRank(a) - clubRank(b));
   const showDelta = cur.id !== base.id;
-  return `<div class="scroll-x"><table class="yd"><thead><tr><th>Club</th><th>Carry</th><th>Total</th><th>Gap</th>${showDelta ? "<th>vs baseline</th>" : ""}</tr></thead><tbody>${clubs.map((c, i) => {
+  const hasCarry = clubs.some((c) => (cur.clubs || {})[c]?.carry != null);
+  return `<div class="scroll-x"><table class="yd"><thead><tr><th>Club</th>${hasCarry ? "<th>Carry</th>" : ""}<th>Total</th><th>Gap</th>${showDelta ? "<th>vs baseline</th>" : ""}</tr></thead><tbody>${clubs.map((c, i) => {
     const now = (cur.clubs || {})[c] || {}, was = (base.clubs || {})[c] || {}; const next = clubs[i + 1] ? (cur.clubs || {})[clubs[i + 1]] : null;
-    const gap = now.carry && next?.carry ? Math.round(now.carry - next.carry) : "";
-    const dc = showDelta && now.carry && was.carry ? Math.round(now.carry - was.carry) : null;
-    return `<tr><td>${esc(c)}</td><td class="num"><b>${now.carry ?? "—"}</b></td><td class="num">${now.total ?? "—"}</td><td class="num muted">${gap}</td>${showDelta ? `<td class="num">${dc == null ? "—" : dc === 0 ? `<span class="delta flat">0</span>` : `<span class="delta ${dc > 0 ? "up" : "down"}">${dc > 0 ? "+" : "−"}${Math.abs(dc)}</span>`}</td>` : ""}</tr>`;
-  }).join("")}</tbody></table></div><p class="tiny muted">Yards. Gap is carry to the next club.</p>`;
+    const diff = (a, b) => (a?.carry && b?.carry ? a.carry - b.carry : a?.total && b?.total ? a.total - b.total : null);
+    const g = next ? diff(now, next) : null;
+    const dc = showDelta ? diff(now, was) : null;
+    const r1 = (v) => Math.round(v * 10) / 10;
+    return `<tr><td>${esc(c)}</td>${hasCarry ? `<td class="num">${now.carry != null ? `<b>${now.carry}</b>` : "—"}</td>` : ""}<td class="num">${now.total != null ? (now.carry == null ? `<b>${now.total}</b>` : now.total) : "—"}</td><td class="num muted">${g == null ? "" : r1(g)}</td>${showDelta ? `<td class="num">${dc == null ? "—" : r1(dc) === 0 ? `<span class="delta flat">0</span>` : `<span class="delta ${dc > 0 ? "up" : "down"}">${dc > 0 ? "+" : "−"}${r1(Math.abs(dc))}</span>`}</td>` : ""}</tr>`;
+  }).join("")}</tbody></table></div><p class="tiny muted">Yards. Gap is the distance to the next club, using carry where both clubs have it, otherwise total.${base.source ? ` Baseline from ${esc(base.source)}.` : ""}</p>`;
 }
 function swingCell(club, angle, title) {
   const list = swingsFor(club, angle); const b = baselineSwing(list); const u = b ? mediaURL(b.video) : null;
@@ -793,16 +801,18 @@ function practiceCard() {
 }
 
 function openYardages() {
-  const cur = currentYardage(); const isFirst = !S.yardage.length;
+  const isFirst = !S.yardage.length;
+  const cur = currentYardage() || (isFirst ? { clubs: Object.fromEntries(Object.entries(GARMIN_DEC17.totals).map(([c, t]) => [c, { total: t }])) } : null);
   let clubs = bag();
   openSheet((el) => {
     const draw = () => {
       el.innerHTML = sheetFrame(isFirst ? "Set stock yardages" : "Update stock yardages", `<button class="btn primary sm" data-k="save">Save</button>`, `
-        <p class="small muted">Your normal full swing, in yards. Leave a club blank if you're not sure yet.</p>
-        <div class="form"><label class="field"><span>Date</span><input type="date" id="yd-date" value="${toDateInput(new Date())}"></label></div>
+        ${isFirst ? `<p class="notice">Prefilled with the total distances from your Garmin Golf bag (Dec 17). Add carry numbers if you have them, and the clubs not shown in the screenshot. Nothing is saved until you tap Save.</p>` : `<p class="small muted">Your normal full swing, in yards. Leave a club blank if you're not sure yet.</p>`}
+        <div class="form"><label class="field"><span>Date</span><input type="date" id="yd-date" value="${isFirst ? GARMIN_DEC17.date : toDateInput(new Date())}"></label>
+          <label class="field"><span>Source (optional)</span><input id="yd-src" value="${esc(isFirst ? GARMIN_DEC17.source : "")}" placeholder="e.g. Garmin Golf, launch monitor"></label></div>
         <div class="yd-edit">${clubs.map((c) => { const v = (cur?.clubs || {})[c] || {}; return `<div class="yd-row"><b>${esc(c)}</b>
-          <label class="field"><span>Carry</span><input type="number" min="0" inputmode="numeric" data-club="${esc(c)}" data-k2="carry" value="${v.carry ?? ""}"></label>
-          <label class="field"><span>Total</span><input type="number" min="0" inputmode="numeric" data-club="${esc(c)}" data-k2="total" value="${v.total ?? ""}"></label></div>`; }).join("")}</div>
+          <label class="field"><span>Carry</span><input type="number" min="0" step="any" inputmode="decimal" data-club="${esc(c)}" data-k2="carry" value="${v.carry ?? ""}"></label>
+          <label class="field"><span>Total</span><input type="number" min="0" step="any" inputmode="decimal" data-club="${esc(c)}" data-k2="total" value="${v.total ?? ""}"></label></div>`; }).join("")}</div>
         <details><summary class="small">Clubs in my bag</summary><div class="bag">${CLUBS.map((c) => `<label class="check small"><input type="checkbox" data-bag="${esc(c)}" ${clubs.includes(c) ? "checked" : ""}> ${esc(c)}</label>`).join("")}</div></details>
         ${isFirst ? "" : `<label class="check small"><input type="checkbox" id="yd-baseline"> Make this my new baseline</label>`}`);
     };
@@ -819,10 +829,10 @@ function openYardages() {
       if (!e.target.closest("[data-k=save]")) return;
       const values = {};
       $$("[data-club]", el).forEach((i) => { if (i.value !== "") (values[i.dataset.club] ||= {})[i.dataset.k2] = Number(i.value); });
-      if (!Object.keys(values).length) { toast("Enter at least one carry distance."); return; }
+      if (!Object.keys(values).length) { toast("Enter at least one distance."); return; }
       const dt = $("#yd-date", el).value;
       await saveSetting("setting-bag", { clubs });
-      await saveRec({ id: newId("yardage"), kind: "yardage", date: (dt ? new Date(dt + "T12:00") : new Date()).toISOString(), clubs: values, baseline: !!$("#yd-baseline", el)?.checked });
+      await saveRec({ id: newId("yardage"), kind: "yardage", date: (dt ? new Date(dt + "T12:00") : new Date()).toISOString(), clubs: values, source: $("#yd-src", el).value.trim(), baseline: !!$("#yd-baseline", el)?.checked });
       closeSheet(); render(); toast(isFirst ? "Baseline yardages saved." : "Yardages updated.");
     });
   });
