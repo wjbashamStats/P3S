@@ -24,6 +24,11 @@ var SH = {
 // Order matters: the first pattern that matches a heading claims it.
 var FIELDS = [
   ['ts', /timestamp/i],
+  ['inotes', /^import notes$/i],
+  ['tier0', /^tier$/i],
+  ['prev', /^previous tournaments$/i],
+  ['ht', /^height$/i],
+  ['wt', /^weight$/i],
   ['enhance', /enhance/i],
   ['film', /highlight|film/i],
   ['pname', /parent.*(first|name)/i],
@@ -51,7 +56,8 @@ var CURRENT_HEADERS = [
   'Graduating Class',
   'Position',
   'Right Handed or Left Handed?',
-  'Height and Weight',
+  'Height',
+  'Weight',
   'Home Club Team',
   'Middle School/Projected High School',
   'Three Preferred Jersey Numbers',
@@ -62,7 +68,10 @@ var CURRENT_HEADERS = [
   'Parent Phone Number',
   'Player or Parent Instagram Account',
   'Link to Highlights',
-  'Which tournaments are you applying for?'
+  'Which tournaments are you applying for?',
+  'Tier',
+  'Previous Tournaments',
+  'Import Notes'
 ];
 
 var REVIEW_HEADERS = ['Key', 'Player', 'Type', 'Viewed', 'Viewed By', 'Last Viewed',
@@ -76,6 +85,8 @@ function onOpen() {
     .addItem('Open roster board', 'openBoard')
     .addItem('Set up / repair tabs', 'setupSheets')
     .addItem('Export rosters to sheet', 'exportRostersMenu')
+    .addSeparator()
+    .addItem('Import players from roster tabs', 'importRostersMenu')
     .addToUi();
 }
 

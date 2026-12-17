@@ -56,6 +56,10 @@ tr.row.unseen td:nth-child(2) b{color:var(--blue2)}
 .chip{display:inline-block;font-size:12px;background:var(--soft);border-radius:20px;padding:2px 9px;margin:1px 3px 1px 0;white-space:nowrap}
 .chip.team{background:#fde6df;color:#8a2a12}
 .chip.cur{background:#dff3e8;color:#0f5c3a}
+.chip.tier-elite{background:#f3d9f7;color:#6b1580}
+.chip.tier-starter{background:#d7f5df;color:#0d5c2a}
+.chip.tier-bubble{background:#fff3b0;color:#6b5200}
+.chip.tier-not-a-fit{background:#eceef2;color:#5d6678}
 .chip.warn{background:#fff1c2;color:#7a5200;text-decoration:underline dotted}
 .warn-t{color:#a15c00;font-size:13px;font-weight:600}
 .stars{color:var(--acc);letter-spacing:1px;white-space:nowrap}
@@ -162,6 +166,7 @@ dd{margin:0;overflow-wrap:anywhere}
     <div><label for="fP">Position</label><select id="fP"></select></div>
     <div><label for="fTm">Team</label><select id="fTm"></select></div>
     <div><label for="fTier">Tier</label><select id="fTier"></select></div>
+    <div><label for="fPv">Played in</label><select id="fPv"></select></div>
     <div><label for="fSrc">Type</label>
       <select id="fSrc"><option value="">Applicants &amp; current</option><option value="app">Applicants only</option><option value="cur">Current players only</option></select></div>
     <div><label for="fSort">Sort by</label>
@@ -172,6 +177,8 @@ dd{margin:0;overflow-wrap:anywhere}
         <option value="grad">Graduating class</option>
         <option value="rating">Rating, high to low</option>
         <option value="pos">Position</option>
+        <option value="tier">Tier</option>
+        <option value="exp">Tournaments played</option>
       </select></div>
     <div><button id="bClear" style="width:100%">Clear filters</button></div>
   </div>
@@ -210,17 +217,21 @@ const $ = id => document.getElementById(id);
 const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const run = (fn, ...a) => new Promise((ok, no) => google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a));
 
-const TIERS = ['A', 'B', 'C', 'Develop', 'Not a fit'];
+const TIERS = ['Elite', 'Starter', 'Bubble', 'Not a fit'];
+// Board choice wins; otherwise the colour from the roster tabs (Current Players → Tier).
+const tierOf = p => (S.rev[p.key] || {}).tier || p.f.tier0 || '';
+const tierChip = t => t ? `<span class="chip tier-${esc(t.replace(/\s+/g, '-').toLowerCase())}">${esc(t)}</span>` : '';
+const prevOf = p => String(p.f.prev || '').split(/\s*,\s*/).filter(Boolean);
 const STATUSES = ['New', 'Reviewing', 'Invite', 'Accepted', 'Waitlist', 'Declined'];
 const LABELS = {
   name:'Player', dob:'Date of birth', grad:'Graduating class', pos:'Position', hand:'Hand', hw:'Height & weight',
   club:'Home club', school:'School', nums:'Jersey choices', top:'Uniform top', bottom:'Uniform bottom',
-  pname:'Parent', email:'Parent email', phone:'Parent phone', ig:'Instagram', film:'Highlights', tourn:'Tournaments', ts:'Submitted', enhance:'Could enhance experience'
+  ht:'Height', wt:'Weight', pname:'Parent', email:'Parent email', phone:'Parent phone', ig:'Instagram', film:'Highlights', tourn:'Tournaments', ts:'Submitted', enhance:'Could enhance experience'
 };
-const ADD_FIELDS = ['name','dob','grad','pos','hand','hw','club','school','nums','top','bottom','pname','email','phone','ig','film','tourn'];
+const ADD_FIELDS = ['name','dob','grad','pos','hand','ht','wt','club','school','nums','top','bottom','pname','email','phone','ig','film','tourn'];
 
 const S = { players: [], rev: {}, teams: [], extraT: [], me: '', open: null, tab: 'apps' };
-let F = { q:'', st:'', t:'', g:'', p:'', tm:'', tier:'', src:'', sort:'new' };
+let F = { q:'', st:'', t:'', g:'', p:'', tm:'', tier:'', src:'', sort:'new', pv:'' };
 let rT = '';
 try { Object.assign(F, JSON.parse(localStorage.getItem('rb-filters') || '{}')); rT = localStorage.getItem('rb-tourn') || ''; } catch (e) {}
 
@@ -248,7 +259,7 @@ function splitTourneys(s) {
   parts.push(cur);
   const out = [];
   parts.map(x => x.trim()).filter(Boolean).forEach(x => {
-    if (out.length && !STARTS.test(x)) out[out.length - 1] += ', ' + x; else out.push(x);
+    if (out.length && STARTS.test(out[out.length - 1]) && !STARTS.test(x)) out[out.length - 1] += ', ' + x; else out.push(x);
   });
   return out;
 }
@@ -322,10 +333,11 @@ function fillFilters() {
   opts($('fP'), 'All positions', [...new Set(S.players.flatMap(posOf))].sort(), F.p);
   opts($('fTm'), 'Any team', S.teams.map(t => t.name), F.tm);
   opts($('fTier'), 'Any tier', TIERS, F.tier);
+  opts($('fPv'), 'Any / none', [...new Set(S.players.flatMap(prevOf))].sort(), F.pv);
   $('fQ').value = F.q; $('fSt').value = F.st; $('fSrc').value = F.src; $('fSort').value = F.sort;
 }
 function readFilters() {
-  F = { q: $('fQ').value, st: $('fSt').value, t: $('fT').value, g: $('fG').value, p: $('fP').value, tm: $('fTm').value, tier: $('fTier').value, src: $('fSrc').value, sort: $('fSort').value };
+  F = { q: $('fQ').value, st: $('fSt').value, t: $('fT').value, g: $('fG').value, p: $('fP').value, tm: $('fTm').value, tier: $('fTier').value, src: $('fSrc').value, sort: $('fSort').value, pv: $('fPv').value };
   try { localStorage.setItem('rb-filters', JSON.stringify(F)); } catch (e) {}
   renderList();
 }
@@ -340,7 +352,8 @@ function visible() {
     if (F.g && gradOf(p) !== F.g) return false;
     if (F.p && !posOf(p).includes(F.p)) return false;
     if (F.tm && !placedTeams(p).includes(F.tm)) return false;
-    if (F.tier && r.tier !== F.tier) return false;
+    if (F.tier && tierOf(p) !== F.tier) return false;
+    if (F.pv && !prevOf(p).includes(F.pv)) return false;
     if (F.st === 'unseen' && r.viewed) return false;
     if (F.st === 'unrated' && (!r.viewed || r.rating)) return false;
     if (F.st === 'rated' && !r.rating) return false;
@@ -354,6 +367,8 @@ function visible() {
     name: (a, b) => a.f.name.localeCompare(b.f.name),
     grad: (a, b) => gradOf(a).localeCompare(gradOf(b)) || a.f.name.localeCompare(b.f.name),
     rating: (a, b) => (rv(b).rating || 0) - (rv(a).rating || 0) || a.f.name.localeCompare(b.f.name),
+    tier: (a, b) => ((TIERS.indexOf(tierOf(a)) + 1) || 9) - ((TIERS.indexOf(tierOf(b)) + 1) || 9) || a.f.name.localeCompare(b.f.name),
+    exp: (a, b) => prevOf(b).length - prevOf(a).length || a.f.name.localeCompare(b.f.name),
     pos: (a, b) => (posOf(a)[0] || 'zz').localeCompare(posOf(b)[0] || 'zz') || a.f.name.localeCompare(b.f.name)
   }[F.sort];
   return out.sort(by);
@@ -401,8 +416,8 @@ function renderList() {
       <td>${esc(gradOf(p))}</td>
       <td>${esc(posOf(p).join(', '))}</td>
       <td class="hide-sm">${esc(handShort(p.f.hand))}</td>
-      <td class="hide-sm">${tl.map(t => `<span class="chip${eligible(p, t) ? '' : ' warn'}" title="${esc(tInfo(t))}${eligible(p, t) ? '' : ' — not this player’s class'}">${esc(t)}</span>`).join('')}</td>
-      <td><span class="stars">${stars(r.rating)}</span>${r.tier ? `<div class="small">Tier ${esc(r.tier)}</div>` : ''}</td>
+      <td class="hide-sm">${prevOf(p).length ? `<div class="small">Played ${prevOf(p).length}</div>` : ''}${tl.map(t => `<span class="chip${eligible(p, t) ? '' : ' warn'}" title="${esc(tInfo(t))}${eligible(p, t) ? '' : ' — not this player’s class'}">${esc(t)}</span>`).join('')}</td>
+      <td><span class="stars">${stars(r.rating)}</span><div>${tierChip(tierOf(p))}</div></td>
       <td>${placedTeams(p).map(t => `<span class="chip team">${esc(t)}</span>`).join('') || `<span class="small">${esc(r.status || 'New')}</span>`}</td>
       <td class="hide-sm small">${esc(String(p.f.ts || '').split(' ')[0])}</td></tr>`;
   }).join('');
@@ -442,7 +457,7 @@ function renderDetail() {
       <div class="sec"><h3>Rating</h3>
         <div class="rate">${[1,2,3,4,5].map(n => `<button data-rate="${n}" class="${r.rating >= n ? 'on' : ''}" aria-label="${n} of 5">★</button>`).join('')}<button data-rate="0" style="flex:1.4;font-size:14px">Clear</button></div>
         <div class="grid2" style="margin-top:10px">
-          <div><label for="dTier">Tier</label><select id="dTier"><option value="">—</option>${TIERS.map(t => `<option${t === r.tier ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
+          <div><label for="dTier">Tier${!r.tier && p.f.tier0 ? ' <span class="small">(from roster tabs)</span>' : ''}</label><select id="dTier"><option value="">—</option>${TIERS.map(t => `<option${t === tierOf(p) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
           <div><label for="dStatus">Status</label><select id="dStatus">${STATUSES.map(t => `<option${t === (r.status || 'New') ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>
         </div>
       </div>
@@ -455,10 +470,11 @@ function renderDetail() {
       </div>
       <div class="sec"><h3>Notes</h3><textarea id="dNotes" placeholder="Film notes, coach feedback, follow-ups">${esc(r.notes || '')}</textarea>
         <div class="small" style="margin-top:4px">${r.updated ? 'Last change ' + esc(r.updated) + (r.updatedBy ? ' by ' + esc(r.updatedBy) : '') : ''}</div></div>
+      ${prevOf(p).length || p.f.inotes ? `<div class="sec"><h3>Tournaments played</h3>${prevOf(p).map(t => `<span class="chip">${esc(t)}</span>`).join('') || '<span class="small">None yet</span>'}${p.f.inotes ? `<p class="small" style="margin:8px 0 0">${esc(p.f.inotes)}</p>` : ''}</div>` : ''}
       <div class="sec"><h3>Player</h3><dl>
         ${row('film', f.film ? link(f.film) : '<span style="color:#b3261e">No film sent</span>')}
         ${row('dob', esc(f.dob) + (a ? ` <span class="small">(age ${a})</span>` : ''))}
-        ${row('hw', esc(f.hw))}${row('club', esc(f.club))}${row('school', esc(f.school))}
+        ${row('hw', esc(f.hw))}${row('ht', esc(f.ht))}${row('wt', esc(f.wt))}${row('club', esc(f.club))}${row('school', esc(f.school))}
         ${row('nums', esc(f.nums))}${row('top', esc(f.top))}${row('bottom', esc(f.bottom))}
         ${row('ig', String(f.ig || '').split(', ').map(h => /^@[a-z0-9._]+$/i.test(h) ? `<a href="https://www.instagram.com/${esc(h.slice(1))}/" target="_blank" rel="noopener">${esc(h)}</a>` : esc(h)).join(', '))}${row('ts', esc(f.ts))}
         ${p.extra.map(([h, v]) => `<dt>${esc(h)}</dt><dd>${link(v)}</dd>`).join('')}
@@ -500,23 +516,23 @@ function renderRosters() {
     el.innerHTML = `<div class="blank"><h2>Set up teams first</h2><p>${!S.teams.length ? 'Add your teams (and the graduating classes each one takes) under <b>Teams &amp; tournaments</b>. ' : ''}${!ts.length ? 'No tournaments found yet — they come from the form, or add them under Teams &amp; tournaments.' : ''}</p><button class="pri" id="rSetup">Open teams &amp; tournaments</button></div>`;
     return;
   }
-  const incCur = $('rCur') ? $('rCur').checked : true;
+  const incCur = $('rCur') ? $('rCur').checked : false;
   const onT = S.players.filter(p => placements(p)[rT]);
   const hidden = S.teams.filter(t => !teamFits(t, rT) && !onT.some(p => placements(p)[rT] === t.name));
   const pool = S.players.filter(p => !placements(p)[rT] && (applied(p).includes(rT) || (incCur && p.type === 'cur' && eligible(p, rT))))
-    .sort((a, b) => (rv(b).rating || 0) - (rv(a).rating || 0) || a.f.name.localeCompare(b.f.name));
+    .sort((a, b) => ((TIERS.indexOf(tierOf(a)) + 1) || 9) - ((TIERS.indexOf(tierOf(b)) + 1) || 9) || (rv(b).rating || 0) - (rv(a).rating || 0) || a.f.name.localeCompare(b.f.name));
   const card = (p, team) => {
     const r = rv(p), sug = suggest(p);
     return `<div class="pc"><div class="n" data-k="${esc(p.key)}">${esc(p.f.name)}${p.type === 'cur' ? ' <span class="chip cur">Current</span>' : ''}</div>
-      <div class="small">${esc([gradOf(p), posOf(p).join('/'), handShort(p.f.hand)].filter(Boolean).join(' · '))} <span class="stars">${r.rating ? stars(r.rating) : ''}</span>${r.tier ? ' · Tier ' + esc(r.tier) : ''}</div>${eligible(p, rT) ? '' : `<div class="warn-t">Class ${esc(gradOf(p))} isn’t eligible here</div>`}
+      <div class="small">${esc([gradOf(p), posOf(p).join('/'), handShort(p.f.hand)].filter(Boolean).join(' · '))} <span class="stars">${r.rating ? stars(r.rating) : ''}</span>${tierOf(p) ? ' ' + tierChip(tierOf(p)) : ''}</div>${eligible(p, rT) ? '' : `<div class="warn-t">Class ${esc(gradOf(p))} isn’t eligible here</div>`}
       <select data-move="${esc(p.key)}" aria-label="Team for ${esc(p.f.name)}"><option value="">${team ? 'Remove from team' : 'Place on…'}</option>${S.teams.map(t => `<option value="${esc(t.name)}"${t.name === team ? ' selected' : ''}>${esc(t.name)}${!team && sug.includes(t.name) ? ' (suggested)' : ''}</option>`).join('')}</select></div>`;
   };
   const posCount = list => { const c = {}; list.forEach(p => (posOf(p)[0] ? [posOf(p)[0]] : ['?']).forEach(x => c[x] = (c[x] || 0) + 1)); return Object.entries(c).map(([k, v]) => `<span class="chip">${esc(k)} ${v}</span>`).join(''); };
   el.innerHTML = `<div class="tbar">${ts.map(t => `<button data-t="${esc(t)}" class="${t === rT ? 'on' : ''}" title="${esc(tInfo(t))}">${esc(t)}${CAT[t] && CAT[t].when ? `<span class="tdate">${esc(CAT[t].when.replace(/(\w{3})\w*/, '$1'))}</span>` : ''}</button>`).join('')}
-      <label style="display:flex;gap:6px;align-items:center;margin:0 0 0 auto;font-size:14px"><input type="checkbox" id="rCur" style="width:auto;min-height:0"${incCur ? ' checked' : ''}> Show current players in pool</label></div>
+      <label style="display:flex;gap:6px;align-items:center;margin:0 0 0 auto;font-size:14px"><input type="checkbox" id="rCur" style="width:auto;min-height:0"${incCur ? ' checked' : ''}> Also show all other current players</label></div>
     <div class="tinfo">${esc(rT)}<span>${esc(tInfo(rT) || 'No date or class info in the form option')}</span>${hidden.length ? `<span>Not shown (classes not eligible): ${esc(hidden.map(t => t.name).join(', '))}</span>` : ''}</div>
     <div class="cols">
-      <div class="col pool"><h3>Not placed</h3><div class="meta">${pool.length} to place for ${esc(rT)} · best rated first</div>${pool.map(p => card(p, '')).join('') || '<div class="empty">Everyone who applied is placed.</div>'}</div>
+      <div class="col pool"><h3>Not placed</h3><div class="meta">${pool.length} to place for ${esc(rT)} · by tier, then rating</div>${pool.map(p => card(p, '')).join('') || '<div class="empty">Everyone who applied is placed.</div>'}</div>
       ${S.teams.filter(t => teamFits(t, rT) || onT.some(p => placements(p)[rT] === t.name)).map(t => { const m = onT.filter(p => placements(p)[rT] === t.name).sort((a, b) => (posOf(a)[0] || '').localeCompare(posOf(b)[0] || '') || a.f.name.localeCompare(b.f.name));
         return `<div class="col"><h3>${esc(t.name)}</h3><div class="meta">${m.length} player${m.length === 1 ? '' : 's'}${t.classes.length ? ' · classes ' + esc(t.classes.join(', ')) : ''}<div class="posbar" style="padding:6px 0 0">${posCount(m)}</div></div>${m.map(p => card(p, t.name)).join('') || '<div class="empty">No one placed yet.</div>'}
         ${m.length ? `<div class="pc"><button data-copy="${esc(t.name)}" style="width:100%">Copy roster</button></div>` : ''}</div>`; }).join('')}
@@ -585,8 +601,8 @@ function setTab(t) {
   if (t === 'rost') renderRosters();
 }
 
-['fQ','fSt','fT','fG','fP','fTm','fTier','fSrc','fSort'].forEach(id => $(id).addEventListener(id === 'fQ' ? 'input' : 'change', readFilters));
-$('bClear').onclick = () => { F = { q:'', st:'', t:'', g:'', p:'', tm:'', tier:'', src:'', sort:'new' }; fillFilters(); readFilters(); };
+['fQ','fSt','fT','fG','fP','fTm','fTier','fPv','fSrc','fSort'].forEach(id => $(id).addEventListener(id === 'fQ' ? 'input' : 'change', readFilters));
+$('bClear').onclick = () => { F = { q:'', st:'', t:'', g:'', p:'', tm:'', tier:'', src:'', sort:'new', pv:'' }; fillFilters(); readFilters(); };
 $('stats').onclick = e => { const b = e.target.closest('[data-st]'); if (!b) return; const k = b.dataset.st; setTab('apps'); if (k === 'cur') { F.src = 'cur'; F.st = ''; } else { F.st = k; F.src = ''; } fillFilters(); readFilters(); };
 $('tApps').onclick = () => setTab('apps'); $('tRost').onclick = () => setTab('rost');
 $('bRefresh').onclick = load;
