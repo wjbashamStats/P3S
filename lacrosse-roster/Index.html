@@ -154,7 +154,7 @@ dd{margin:0;overflow-wrap:anywhere}
     <div><label for="fSt">Review status</label>
       <select id="fSt">
         <option value="">Everyone</option>
-        <option value="unseen">Not viewed yet</option>
+        <option value="unseen">Applications not viewed</option>
         <option value="unrated">Viewed, not rated</option>
         <option value="rated">Rated</option>
         <option value="unplaced">Not placed on a team</option>
@@ -354,7 +354,7 @@ function visible() {
     if (F.tm && !placedTeams(p).includes(F.tm)) return false;
     if (F.tier && tierOf(p) !== F.tier) return false;
     if (F.pv && !prevOf(p).includes(F.pv)) return false;
-    if (F.st === 'unseen' && r.viewed) return false;
+    if (F.st === 'unseen' && (r.viewed || p.type !== 'app')) return false;
     if (F.st === 'unrated' && (!r.viewed || r.rating)) return false;
     if (F.st === 'rated' && !r.rating) return false;
     if (F.st === 'unplaced' && placedTeams(p).length) return false;
@@ -378,13 +378,13 @@ function visible() {
 function renderStats() {
   const ps = S.players, n = ps.length || 1;
   const apps = ps.filter(p => p.type === 'app');
-  const unseen = ps.filter(p => !rv(p).viewed).length;
+  const unseen = apps.filter(p => !rv(p).viewed).length;
   const rated = ps.filter(p => rv(p).rating).length;
   const placed = ps.filter(p => placedTeams(p).length).length;
   const cur = ps.length - apps.length;
   const st = [
     ['', apps.length, 'Applications'],
-    ['unseen', unseen, 'Not viewed yet', unseen > 0],
+    ['unseen', unseen, 'Applications not viewed', unseen > 0],
     ['unrated', ps.filter(p => rv(p).viewed && !rv(p).rating).length, 'Viewed, not rated'],
     ['rated', rated, 'Rated'],
     ['placed', placed, 'Placed on a team'],
@@ -410,8 +410,8 @@ function renderList() {
   }
   const rows = ps.map(p => {
     const r = rv(p), tl = applied(p);
-    return `<tr class="row${r.viewed ? '' : ' unseen'}${S.open === p.key ? ' sel' : ''}" data-k="${esc(p.key)}" tabindex="0">
-      <td><span class="dot${r.viewed ? ' seen' : ''}" title="${r.viewed ? 'Viewed' : 'Not viewed yet'}"></span></td>
+    return `<tr class="row${r.viewed || p.type !== 'app' ? '' : ' unseen'}${S.open === p.key ? ' sel' : ''}" data-k="${esc(p.key)}" tabindex="0">
+      <td>${p.type === 'app' ? `<span class="dot${r.viewed ? ' seen' : ''}" title="${r.viewed ? 'Viewed' : 'Not viewed yet'}"></span>` : ''}</td>
       <td><b>${esc(p.f.name)}</b>${p.type === 'cur' ? ' <span class="chip cur">Current</span>' : ''}<div class="small">${esc(p.f.club)}</div></td>
       <td>${esc(gradOf(p))}</td>
       <td>${esc(posOf(p).join(', '))}</td>
@@ -464,7 +464,7 @@ function renderDetail() {
       <div class="sec"><h3>Team placement</h3>
         ${S.teams.length ? '' : '<p class="small">Add teams under <b>Teams &amp; tournaments</b> to place players.</p>'}
         ${sug.length ? `<p class="small">Suggested by class: <b>${esc(sug.join(', '))}</b></p>` : ''}
-        ${ts.map(t => `<div class="place"><span><b>${esc(t)}</b>${applied(p).includes(t) ? '' : ' <span class="small">(didn’t apply)</span>'}<br><span class="small">${esc(tInfo(t))}</span>${eligible(p, t) ? '' : `<br><span class="warn-t">Class ${esc(gradOf(p))} isn’t in this tournament’s classes</span>`}</span>${teamSel(t, pl[t])}</div>`).join('') || '<p class="small">No tournaments selected on the application.</p>'}
+        ${ts.map(t => `<div class="place"><span><b>${esc(t)}</b>${applied(p).includes(t) ? '' : ' <span class="small">(didn’t apply)</span>'}<br><span class="small">${esc(tInfo(t))}</span>${eligible(p, t) ? '' : `<br><span class="warn-t">Class ${esc(gradOf(p))} isn’t in this tournament’s classes</span>`}</span>${teamSel(t, pl[t])}</div>`).join('') || `<p class="small">${p.type === 'cur' ? 'Not listed for an upcoming tournament yet. Use “Add another tournament” below.' : 'No tournaments selected on the application.'}</p>`}
         ${S.teams.length && sug.length === 1 && applied(p).some(t => !pl[t] && eligible(p, t)) ? `<button id="dPlaceAll" style="margin-top:4px">Place on ${esc(sug[0])} for every eligible tournament they applied to</button>` : ''}
         ${others.length && S.teams.length ? `<div class="place" style="margin-top:8px"><select id="dOtherT"><option value="">Add another tournament…</option>${others.map(t => `<option>${esc(t)}</option>`).join('')}</select><span></span></div>` : ''}
       </div>
