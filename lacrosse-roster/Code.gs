@@ -559,7 +559,7 @@ function buildStartHere_(ss) {
   sh.getRange(1, 2, lines.length, 1).setValues(lines.map(function (l) { return [l[0]]; }));
   var style = { title: [28, 'bold', '#3e1d0f'], lead: [14, 'normal', '#3e1d0f'], h: [16, 'bold', '#3e1d0f'],
                 body: [12, 'normal', '#2a150a'], small: [11, 'normal', '#6e5a4c'] };
-  sh.getRange(1, 1, lines.length + 3, 3).setBackground('#fbf3e4');
+  sh.getRange(1, 1, lines.length + 3, 3).setBackground('#fef7f0');
   sh.setTabColor('#f0af62');
   lines.forEach(function (l, i) {
     var st = style[l[1]];

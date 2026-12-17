@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Capybara Lacrosse colours: cream (main), brown (secondary), light orange (tertiary) */
-:root{--cream:#fbf3e4;--blue:#3e1d0f;--blue2:#5a2e1a;--acc:#f0af62;--deep:#b5651d;--bg:#fbf3e4;--card:#fff;--ink:#2a150a;--mute:#6e5a4c;--line:#e8d9c2;--ok:#1d8a5a;--soft:#f6e6cc;--pick:#fbe3c2}
+:root{--cream:#fef7f0;--blue:#3e1d0f;--blue2:#5a2e1a;--acc:#f0af62;--deep:#b5651d;--bg:#fef7f0;--card:#fff;--ink:#2a150a;--mute:#6e5a4c;--line:#e8d9c2;--ok:#1d8a5a;--soft:#f6e6cc;--pick:#fbe3c2}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
@@ -18,7 +18,7 @@ button,select,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 14px;min-height:40px;font-weight:600}
 button:hover{border-color:var(--blue2)}
 button.pri{background:var(--acc);border-color:var(--acc);color:var(--blue)}
-button.ghost{background:transparent;border-color:rgba(251,243,228,.4);color:var(--cream)}
+button.ghost{background:transparent;border-color:rgba(254,247,240,.4);color:var(--cream)}
 header button.ghost:hover{border-color:var(--acc)}
 button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,tr:focus-visible{outline:3px solid var(--deep);outline-offset:1px}
 select,input,textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;min-height:40px;width:100%}
@@ -493,7 +493,7 @@ function renderStats() {
   $('stats').innerHTML = st.map(([k, v, l, hot]) => `<button class="stat${hot ? ' hot' : ''}" data-st="${k}"><b>${v}</b><span>${l}</span></button>`).join('');
   const seenNotRated = ps.filter(p => rv(p).viewed && !rv(p).rating).length;
   const ratedNotPlaced = ps.filter(p => rv(p).rating && !placedTeams(p).length).length;
-  $('prog').innerHTML = [[placed, '#f0af62'], [ratedNotPlaced, '#fbf3e4'], [seenNotRated, '#a77b5c']]
+  $('prog').innerHTML = [[placed, '#f0af62'], [ratedNotPlaced, '#fef7f0'], [seenNotRated, '#a77b5c']]
     .map(([v, c]) => `<i style="width:${v / n * 100}%;background:${c}"></i>`).join('');
 }
 
