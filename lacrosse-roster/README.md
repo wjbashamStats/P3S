@@ -50,8 +50,7 @@ If your responses tab isn't called "Form Responses 1", type its name next to **R
 | Purple | Elite |
 | Green | Starter |
 | Yellow | Bubble |
-| Red | That team didn't attend, so these names are skipped |
-| Orange | Kept, but with no tier; listed in Import Review |
+| Red or orange | That team or player didn't attend, so these names are skipped |
 | None | Counts as attended, with no tier |
 
 A player's tier is the colour on the most recent tab they're coloured on. Tabs further left in the sheet count as more recent. A tier you pick in the board always wins over the imported one.
@@ -73,7 +72,6 @@ Add or remove rows as tournaments happen. For example, once Sandstorm is played,
 - every merge, to check
 - possible duplicates it did **not** merge (Chris / Christopher Schlein, Jax / Jackson Restrick); merge these by hand in Current Players
 - players listed in different classes on different tabs
-- orange names
 - entries it skipped (Instagram handles, "Novelli friend Team ten", unmatched first names)
 
 **Re-running is safe.** Players are matched by name, so nobody is duplicated. Tier, Previous Tournaments and Import Notes are refreshed each time. Class, position, club and hand are only filled in when blank, so your own corrections stay. Placements are only added for tournaments where the board doesn't already have one.

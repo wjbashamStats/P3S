@@ -4,8 +4,7 @@
  * Reads the tabs listed in Settings ("Past tournament tab" / "Future tournament tab"),
  * including cell colours:
  *   purple = Elite, green = Starter, yellow = Bubble,
- *   red    = that team did not attend (skipped),
- *   orange = kept, no tier, listed for review.
+ *   red / orange = that team or player did not attend (skipped).
  * Writes:
  *   - Current Players: one row per player (new players added, existing rows matched by name).
  *     Tier, Previous Tournaments and Import Notes are refreshed every run; other cells are
@@ -39,8 +38,7 @@ function colourClass_(hex) {
   if (s < 0.25) return '';
   var h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   h = (h * 60 + 360) % 360;
-  if (h < 15 || h >= 345) return 'out';          // red
-  if (h < 45) return 'orange';
+  if (h < 45 || h >= 345) return 'out';          // red / orange: did not attend
   if (h < 72) return 'Bubble';                   // yellow
   if (h < 165) return 'Starter';                 // green
   if (h < 255) return '';                        // cyan / blue: no meaning
@@ -320,7 +318,6 @@ function buildPlayers_(tabs, cfg) {
       if (!fut[t]) fut[t] = { team: a.team, tier: a.tier, colour: a.colour };
     });
     var tierSrc = list.filter(function (a) { return a.tier; })[0];
-    var orange = list.filter(function (a) { return a.colour === 'orange'; }).map(function (a) { return a.tab; });
     var ys = {}, year = yearOf(list);
     list.forEach(function (a) { if (a.years.length === 1) ys[a.years[0]] = 1; });
     var notes = [];
@@ -329,7 +326,6 @@ function buildPlayers_(tabs, cfg) {
       var shared = list.filter(function (a) { return a.years.length > 1; }).map(function (a) { return a.team; });
       if (shared.length) notes.push('Class not certain: was on a ' + shared[0] + ' team');
     }
-    if (orange.length) notes.push('Orange on ' + orange.filter(function (x, i) { return orange.indexOf(x) === i; }).join(', '));
     var pos = (list.filter(function (a) { return a.pos; })[0] || {}).pos || '';
     var club = (list.filter(function (a) { return a.club; })[0] || {}).club || '';
     players.push({
@@ -338,7 +334,6 @@ function buildPlayers_(tabs, cfg) {
       past: past, future: fut, notes: notes.join('; ')
     });
     if (Object.keys(ys).length > 1) review.push(['Class differs between tabs', name, notes[0]]);
-    if (orange.length) review.push(['Orange (no tier given)', name, 'On ' + orange.join(', ')]);
   });
   players.sort(function (a, b) { return (a.year || '9999').localeCompare(b.year || '9999') || a.name.localeCompare(b.name); });
   skipped.forEach(function (s) { review.push(['Skipped from ' + s[0], s[1], s[2]]); });
