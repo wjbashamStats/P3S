@@ -450,7 +450,7 @@ const ANGLES = [["downTheLine", "Down the line"], ["faceOn", "Face on"]];
 const ANGLE_TITLE = Object.fromEntries(ANGLES);
 const clubRank = (c) => { const i = CLUBS.indexOf(c); return i < 0 ? 99 : i; };
 const AREAS = [
-  { key: "driving", title: "Driving" }, { key: "irons", title: "Irons" }, { key: "wedges", title: "Wedges" },
+  { key: "tempo", title: "Tempo" }, { key: "driving", title: "Driving" }, { key: "irons", title: "Irons" }, { key: "wedges", title: "Wedges" },
   { key: "chipping", title: "Chipping" }, { key: "bunkers", title: "Bunkers" }, { key: "putting", title: "Putting" },
   { key: "mobility", title: "Mobility" }, { key: "strength", title: "Strength" },
 ];
@@ -467,6 +467,7 @@ const METRICS = {
   sets: { title: "Sets completed", unit: "% of sets", higher: true },
   degrees: { title: "Degrees (lead and trail hip)", unit: "°", higher: true },
   lift: { title: "Sets × reps × weight", unit: "lb", higher: true },
+  ratio: { title: "Backswing ÷ downswing (target 3 : 1)", unit: ": 1", higher: true, target: 3 },
 };
 
 // ---------------------------------------------------------------- drill library (by area)
@@ -483,6 +484,17 @@ const DRILLS = [
   d("driving", "Call Your Shape", "makes", 10, 50, { purpose: "Own your stock shape and learn the other one.", setup: "Choose a target line.", how: "Before each ball, say out loud draw or fade, then hit it. A make is a ball that curves the way you called.", harder: "Alternate shapes every ball, or call the shape and the landing zone." }),
   d("driving", "Driving Holes", "points", 14, 10, { purpose: "Practise drives the way you play them on the course.", setup: "Picture the 14 driving holes of a course you know.", how: "Play each hole in order: pick the target and shape that hole needs, full routine. Score 1 point for each drive that would be in the fairway or first cut.", harder: "Only count drives in the fairway, or add a penalty point for anything out of bounds." }),
   d("driving", "Max Speed Swings", "points", 1, null, { purpose: "Build club speed. Speed trained in short, all-out sets carries over to the course.", setup: "Warm up fully first. A launch monitor or swing-speed radar helps.", how: "Do 3 sets of 5 all-out swings with rest between sets. Record your fastest club speed in mph as your score.", harder: "Add swings from your opposite side, or use a lighter and heavier club before the driver." }),
+
+  d("driving", "Centre Strike", "makes", 10, 60, { purpose: "Find the middle of the driver face: the quickest way to raise smash factor and ball speed.", setup: "Spray foot powder or a dry-erase marker on the driver face. Find a tee height you'll keep for the whole drill.", how: "Hit 10 drives at 80% effort and check the face after each one. A make is a strike within about a quarter's width of the centre.", harder: "Full speed, or alternate tee heights to learn which one centres your strike." }),
+
+  // TEMPO & SEQUENCING
+  d("tempo", "Tempo Ratio Check", "ratio", 3, 3, { purpose: "Measure your tempo: backswing time divided by downswing time. Tour players cluster around 3 : 1 (John Novosel's Tour Tempo research).", setup: "A face-on video, slow motion if possible. Your reference swing videos work.", how: "Step through the video frame by frame. Count the frames from the club starting back to the top, then from the top to impact. Enter both and the app works out the ratio.", harder: "Measure a 7-iron and a wedge too. The ratio should stay the same through the bag; only the total time changes." }),
+  d("tempo", "Metronome Swings", "makes", 10, 70, { purpose: "Groove a repeatable 3 : 1 rhythm.", setup: "A tempo app or metronome with 3 : 1 tones (Tour Tempo-style 24/8 or 21/7), or count \"one-two-three\" to the top and \"hit\" down.", how: "Hit 10 balls swinging to the beat. A make is a swing on the beat with a centred strike.", harder: "Use the faster tone set while keeping the same ratio." }),
+  d("tempo", "Feet-Together Swings", "makes", 10, 70, { purpose: "Balance and arms and body moving together; rushing shows up immediately.", setup: "Feet touching, any club up to driver, 70–80% effort.", how: "Hit 10 balls. A make is a centred strike while staying balanced.", harder: "Driver at full speed." }),
+  d("tempo", "Hold the Finish (3 s)", "makes", 10, 80, { purpose: "A finish you can hold means the swing stayed in balance and in sequence.", setup: "Any club.", how: "Hit 10 balls and hold your finish for 3 seconds, belt buckle to the target. A make is a held finish.", harder: "Do it with the driver at full speed." }),
+  d("tempo", "Step Drill", "makes", 10, 60, { purpose: "Sequencing: the lower body starts the downswing before the arms.", setup: "Start with your feet together, mid iron.", how: "As the club swings back, step your lead foot toward the target and plant it, then swing through. A make is a step that lands before the arms start down, with solid contact.", harder: "Driver, then full speed." }),
+  d("tempo", "Pump Drill", "makes", 10, 60, { purpose: "Feel the transition: hips lead, the club drops in behind.", setup: "Mid iron.", how: "Swing to the top, pump down to hip height twice, feeling the lead hip start each pump, then swing through on the third. A make is solid contact.", harder: "One pump only, then none." }),
+  d("tempo", "Effort Ladder (50 / 75 / 100%)", "makes", 15, 60, { purpose: "Add speed without losing tempo or contact.", setup: "Driver or 7-iron.", how: "5 balls at 50% effort, 5 at 75%, 5 at 100%, keeping the same rhythm each time. A make is a centred strike.", harder: "Only 90% and 100%, alternating." }),
 
   // IRONS
   d("irons", "Stock Yardage Check", "makes", 10, 50, { purpose: "Check that your stock yardages are real, and keep your baseline honest.", setup: "Pick one iron and the carry number from your baseline.", how: "Hit 10 balls to that number. A make is a carry within 5 yards of your stock carry.", harder: "Within 3 yards, or switch clubs every ball and use each club's stock number." }),
@@ -555,6 +567,7 @@ const DRILLS = [
   d("strength", "Seated Good Morning", "lift", 2, null, { src: ATG, repsPerSet: 10, dose: "ATG standard: 10 reps at 50% of bodyweight", purpose: "Adductors and low back.", setup: "Sit astride a bench, legs wide.", how: "Hinge forward bringing your belly toward the bench, then sit tall.", harder: "More load." }),
   d("strength", "Back Extension", "lift", 3, null, { src: ATG, repsPerSet: 10, dose: "Hold the top 2 s. ATG standard: single-leg with 100% of bodyweight added", purpose: "Glutes, hamstrings and low back.", setup: "A back extension bench.", how: "Lower under control and rise to straight, holding the top for 2 seconds.", harder: "Single leg, then add load." }),
   d("strength", "ATG RDL", "lift", 3, null, { src: ATG, repsPerSet: 8, purpose: "Hip hinge strength.", setup: "Barbell or dumbbells.", how: "Romanian deadlift to slightly beyond parallel, then stand back up.", harder: "More load." }),
+  d("strength", "Med Ball Rotational Throw", "sets", 3, null, { dose: "5 per side, 4–8 lb ball", purpose: "Explosive rotation in the right order: hips, then torso, then arms. Builds speed that carries over to the swing.", setup: "Stand side-on to a wall about 6 ft away, in an athletic stance.", how: "Load into the trail hip, then turn the hips first and let the torso and arms follow, throwing the ball hard into the wall.", harder: "Step-behind throws, or a heavier ball." }),
   d("strength", "Back Squat", "lift", 10, null, { src: POLIQUIN, repsPerSet: 6, purpose: "Lower-body strength. German Volume Training uses 10 sets of 6 for lower body.", setup: "A weight you could lift about 12 times.", how: "10 sets of 6 with about 90 s rest: about 4 s down, no pause, up fast.", harder: "Add about 5 lb once every set and rep is done (Poliquin)." }),
   d("strength", "Romanian Deadlift", "lift", 10, null, { src: POLIQUIN, repsPerSet: 6, purpose: "Hip hinge strength for GVT lower-body days.", setup: "A weight you could lift about 12 times.", how: "10 sets of 6 with about 90 s rest.", harder: "Add about 5 lb once every set and rep is done." }),
   d("strength", "Incline Dumbbell Press", "lift", 10, null, { src: POLIQUIN, repsPerSet: 10, purpose: "Upper-body push, paired with a pull (A1/A2).", setup: "About 60% of your 1-rep max.", how: "10 sets of 10, alternating with the chin-up, 90 s rest between each.", harder: "Add about 5 lb once every set and rep is done." }),
@@ -566,6 +579,7 @@ const PROGRAMS = [
   { area: "strength", name: "German Volume Training: lower", src: POLIQUIN, items: ["Back Squat", "Romanian Deadlift"], about: "10 sets of 6 per exercise, one exercise at a time, about 90 s rest. Poliquin advised running GVT only once or twice a year; keep it away from tournament weeks." },
   { area: "strength", name: "German Volume Training: upper", src: POLIQUIN, items: ["Incline Dumbbell Press", "Chin-Up"], about: "Push and pull paired (A1/A2), 10 sets of 10, alternating with 90 s rest after each." },
   { area: "strength", name: "ATG Knee Ability flow", src: ATG, items: ["Backward Sled Drag", "Tibialis Raise", "Knees Over Toes Calf Raise", "Patrick Step", "Poliquin Step-Up", "ATG Split Squat", "Nordic Hamstring Curl", "Active Couch Stretch"], about: "Ben Patrick's order, 3 days a week. Never push through pain above 2–3/10." },
+  { area: "tempo", name: "Tempo session", src: "General", items: ["Tempo Ratio Check", "Metronome Swings", "Feet-Together Swings", "Step Drill", "Effort Ladder (50 / 75 / 100%)"], about: "About 45 minutes: measure your ratio, groove it to a beat, then add speed without losing it." },
   { area: "mobility", name: "Hip routine", src: "General", items: ["Hip Rotation Check", "90/90 Hip Switches", "Hip CARs", "Lead Hip Turn in Golf Posture", "Half-Kneeling Hip Flexor Stretch + Rotation"], about: "A 15-minute hip session that starts with your measurement." },
 ];
 const SOURCE_LINKS = {
@@ -579,6 +593,7 @@ const average = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : nul
 function drillValue(x) {
   if (x.metric === "makes" || x.metric === "sets") return x.attempts > 0 ? (x.successes / x.attempts) * 100 : null;
   if (x.metric === "degrees") { const v = [x.value, x.value2].map(Number).filter((n) => n > 0); return v.length ? average(v) : null; }
+  if (x.metric === "ratio") return Number(x.value) > 0 && Number(x.value2) > 0 ? Number(x.value) / Number(x.value2) : null;
   if (x.metric === "lift") return Number(x.value) > 0 ? Number(x.value) : ((x.successes || 0) * (Number(x.value2) || 0)) || null;
   return x.value === "" || x.value == null ? null : Number(x.value);
 }
@@ -591,6 +606,7 @@ function fmtValue(metric, v, bodyweight = false) {
     case "strokes": return `${fmtN(v)}`;
     case "degrees": return `${Math.round(v)}°`;
     case "lift": return bodyweight ? `${Math.round(v)} reps` : `${fmtN(v)} lb`;
+    case "ratio": return `${(Math.round(v * 10) / 10).toFixed(1)} : 1`;
     default: return fmtN(v);
   }
 }
@@ -602,6 +618,7 @@ function drillSummary(x) {
     case "proximity": return fmtN(x.value) + " ft avg";
     case "sets": return `${x.successes}/${x.attempts} sets${x.dose ? " · " + x.dose : ""}`;
     case "degrees": return `Lead ${x.value ? fmtN(x.value) + "°" : "—"} · Trail ${x.value2 ? fmtN(x.value2) + "°" : "—"}`;
+    case "ratio": return x.value && x.value2 ? `${x.value} / ${x.value2} frames = ${(x.value / x.value2).toFixed(1)} : 1` : "—";
     case "lift": return `${x.successes}/${x.attempts} × ${x.value2 || "—"} @ ${Number(x.value) > 0 ? fmtN(x.value) + " lb" : "BW"}`;
     default: return "";
   }
@@ -621,12 +638,13 @@ function benchmark(name) {
   const vals = h.map((p) => p.v);
   const base = h[0].v, latest = h[h.length - 1].v;
   return { name, metric, higher, bodyweight, history: h, base, latest, best: higher ? Math.max(...vals) : Math.min(...vals), count: h.length,
-    better: h.length > 1 ? (higher ? latest > base : latest < base) : null, change: latest - base };
+    better: h.length > 1 ? (metric === "ratio" ? Math.abs(latest - 3) < Math.abs(base - 3) : higher ? latest > base : latest < base) : null, change: latest - base,
+    ...(metric === "ratio" ? { best: vals.reduce((a, v) => (Math.abs(v - 3) < Math.abs(a - 3) ? v : a), vals[0]) } : {}) };
 }
 const deltaHTML = (b) => {
   if (!b || b.count < 2 || b.change === 0) return `<span class="delta flat">${b && b.count < 2 ? "baseline set" : "no change"}</span>`;
   const sign = b.change > 0 ? "+" : "−";
-  const mag = b.metric === "makes" || b.metric === "sets" ? `${Math.round(Math.abs(b.change))} pts` : fmtValue(b.metric, Math.abs(b.change), b.bodyweight);
+  const mag = b.metric === "ratio" ? (Math.round(Math.abs(b.change) * 10) / 10).toFixed(1) : b.metric === "makes" || b.metric === "sets" ? `${Math.round(Math.abs(b.change))} pts` : fmtValue(b.metric, Math.abs(b.change), b.bodyweight);
   return `<span class="delta ${b.better ? "up" : "down"}">${sign}${mag}</span>`;
 };
 
@@ -723,7 +741,7 @@ const latestHandicap = () => S.handicap[0] || null;
 
 // ---------------------------------------------------------------- rendering shell
 let tab = "baseline";
-const ui = { area: "driving", practiceFilter: "all" };
+const ui = { area: "tempo", practiceFilter: "all" };
 const VIEWS = {};
 function render() {
   $$("nav.tabs button").forEach((b) => b.setAttribute("aria-current", b.dataset.tab === tab ? "page" : "false"));
@@ -1002,6 +1020,7 @@ function openLogger(area, existing, firstDrill) {
     el.addEventListener("input", (e) => {
       const f = e.target.dataset.f; if (!f) return; const x = draft.drills[+e.target.dataset.i];
       if (f === "attempts") x.attempts = Math.max(0, parseInt(e.target.value) || 0); else x[f] = e.target.value;
+      const out = $(`[data-ratio="${e.target.dataset.i}"]`, el); if (out && x.value > 0 && x.value2 > 0) out.textContent = `Ratio ${(x.value / x.value2).toFixed(1)} : 1 (target 3 : 1)`;
     });
     async function save() {
       const dt = $("#lg-date", el).value; draft.date = (dt ? new Date(dt + "T12:00") : new Date()).toISOString();
@@ -1025,6 +1044,11 @@ function entryCard(x, i) {
         <label class="field"><span>Reps per set</span><input type="number" min="0" inputmode="numeric" data-f="value2" data-i="${i}" value="${x.value2 ?? ""}"></label></div>` : ""}
       <div class="mm" style="grid-template-columns:1fr auto"><button class="make" data-l="set" data-i="${i}">✓ Set done (${x.successes}/${x.attempts})</button><button class="undo" data-l="set-undo" data-i="${i}" aria-label="Undo set" ${x.successes ? "" : "disabled"}>↶</button></div>
       ${x.hint ? `<p class="tiny muted">${esc(x.hint)}</p>` : ""}${x.dose ? `<p class="tiny muted">${esc(x.dose)}</p>` : ""}`;
+  } else if (x.metric === "ratio") {
+    const r = x.value && x.value2 ? x.value / x.value2 : null;
+    c = `<div class="form"><label class="field"><span>Backswing frames</span><input type="number" min="1" inputmode="numeric" data-f="value" data-i="${i}" value="${x.value ?? ""}"></label>
+      <label class="field"><span>Downswing frames</span><input type="number" min="1" inputmode="numeric" data-f="value2" data-i="${i}" value="${x.value2 ?? ""}"></label></div>
+      <p class="tiny muted" data-ratio="${i}">${r ? `Ratio ${r.toFixed(1)} : 1 (target 3 : 1)` : "Takeaway → top, then top → impact. Target 3 : 1."}</p>`;
   } else if (x.metric === "degrees") {
     c = `<div class="form"><label class="field"><span>Lead hip (°)</span><input type="number" min="0" max="90" inputmode="numeric" data-f="value" data-i="${i}" value="${x.value ?? ""}"></label>
       <label class="field"><span>Trail hip (°)</span><input type="number" min="0" max="90" inputmode="numeric" data-f="value2" data-i="${i}" value="${x.value2 ?? ""}"></label></div>`;
